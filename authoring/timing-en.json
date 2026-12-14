@@ -1,0 +1,57 @@
+{
+  "lang": "en",
+  "duration": 367.306,
+  "scenes": [
+    {
+      "key": "cut",
+      "start": 0.0,
+      "end": 47.59,
+      "speechStart": 0.32,
+      "speechEnd": 46.7575
+    },
+    {
+      "key": "map",
+      "start": 47.59,
+      "end": 101.3,
+      "speechStart": 47.9225,
+      "speechEnd": 100.4725
+    },
+    {
+      "key": "edges",
+      "start": 101.3,
+      "end": 145.05,
+      "speechStart": 101.6575,
+      "speechEnd": 144.22
+    },
+    {
+      "key": "tree",
+      "start": 145.05,
+      "end": 220.984,
+      "speechStart": 145.3825,
+      "speechEnd": 220.17
+    },
+    {
+      "key": "capacity",
+      "start": 220.984,
+      "end": 280.91,
+      "speechStart": 221.3165,
+      "speechEnd": 280.079
+    },
+    {
+      "key": "detour",
+      "start": 280.91,
+      "end": 346.86,
+      "speechStart": 281.2675,
+      "speechEnd": 346.0425
+    },
+    {
+      "key": "handoff",
+      "start": 346.86,
+      "end": 367.306,
+      "speechStart": 347.205,
+      "speechEnd": 366.4925
+    }
+  ],
+  "utterances": 37,
+  "cueCount": 50
+}

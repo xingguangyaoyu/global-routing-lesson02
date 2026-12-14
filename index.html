@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>Global Routing 第 2 课 · GCell 布线图</title>
+<link rel="stylesheet" href="css/player.css?v=5">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <p class="brand"><span class="glyph">◫</span> <span id="brand-text">Global Routing · 第 2 课</span></p>
+    <nav class="section-nav" aria-label="本页小节">
+      <a href="#watch" id="nav-watch">01 讲解</a>
+      <a href="#lab" id="nav-lab">02 实验</a>
+      <a href="#quiz-section" id="nav-quiz">03 自测</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap">
+    <div class="hero-main">
+      <p class="eyebrow" id="page-eyebrow">GLOBAL ROUTING FOR EDA · 第 2 课</p>
+      <h1 id="page-h1">GCell 布线图</h1>
+      <p class="lead" id="page-subtitle"></p>
+      <p class="byline"><span id="page-footer"></span>
+        <span class="lang-switch" id="lang-switch">
+          <button data-lang="zh" aria-pressed="true">中文</button>
+          <button data-lang="en" aria-pressed="false">English</button>
+        </span>
+      </p>
+    </div>
+    <aside class="factbox" aria-label="本课范围">
+      <dl id="fact-list"></dl>
+    </aside>
+  </section>
+
+  <section id="watch" class="band band-dark">
+    <div class="wrap">
+      <div id="lesson-player" class="player" aria-label="互动讲解">
+        <div class="stage-wrap">
+          <button id="stage-action" hidden></button>
+          <svg id="stage" viewBox="0 0 960 540" role="group" aria-label="GCell 布线图讲解"></svg>
+          <div id="question" class="question" hidden>
+            <p class="ckpt" id="ckpt-label"></p>
+            <h2 id="question-title"></h2>
+            <div id="choices"></div>
+            <p id="countdown" role="timer"></p>
+            <p id="answer" role="status"></p>
+            <div class="acts"><button id="continue">继续</button> <button id="hold">留在这里</button></div>
+          </div>
+          <div id="trial-banner" hidden>
+            <span id="trial-description"></span>
+            <button id="return">回到讲解</button>
+          </div>
+        </div>
+        <p id="caption" class="caption"></p>
+        <p id="stage-note" class="stage-note"></p>
+        <div class="controls">
+          <button id="play" aria-label="播放讲解" disabled>准备中</button>
+          <input id="seek" type="range" min="0" max="0" step=".01" value="0" aria-label="讲解进度">
+          <span id="clock">0:00 / 0:00</span>
+          <label><span id="lbl-speed">速度</span> <select id="speed"><option value="1">1×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option></select></label>
+          <button id="mute">静音</button>
+          <button id="cc" aria-pressed="true">字幕</button>
+          <button id="fullscreen">全屏</button>
+        </div>
+        <div class="chapters" id="chapters" aria-label="讲解路线"></div>
+        <p id="metrics" class="metrics" role="status"></p>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section id="lab" class="panel"></section>
+    <section id="quiz-section" class="panel"></section>
+  </div>
+
+  <footer class="wrap"><p class="muted" id="page-colophon"></p></footer>
+</main>
+
+<script type="module" src="js/main.mjs?v=5"></script>
+</body>
+</html>

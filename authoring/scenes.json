@@ -1,0 +1,1138 @@
+{
+  "schema": "utterances-v1",
+  "id": "global-routing-lesson02",
+  "readingRules": "reading-rules-2026-12-12.1",
+  "voices": {
+    "zh": "zh-CN-XiaoyiNeural",
+    "en": "en-GB-SoniaNeural"
+  },
+  "rate": "+0%",
+  "title": {
+    "zh": "Global Routing 第 2 课 · GCell 布线图",
+    "en": "Global Routing Lesson 02 · The GCell Routing Graph"
+  },
+  "chapters": [
+    {
+      "id": 1,
+      "title": {
+        "zh": "为什么要切格",
+        "en": "Why cut the floorplan"
+      }
+    },
+    {
+      "id": 2,
+      "title": {
+        "zh": "坐标落到格子",
+        "en": "Coordinates to tiles"
+      }
+    },
+    {
+      "id": 3,
+      "title": {
+        "zh": "哪些格子能连边",
+        "en": "Which tiles are connected"
+      }
+    },
+    {
+      "id": 4,
+      "title": {
+        "zh": "一根 net 是一棵树",
+        "en": "A net is a tree"
+      }
+    },
+    {
+      "id": 5,
+      "title": {
+        "zh": "边容量与溢出",
+        "en": "Capacity and overflow"
+      }
+    },
+    {
+      "id": 6,
+      "title": {
+        "zh": "溢出之后",
+        "en": "After overflow"
+      }
+    },
+    {
+      "id": 7,
+      "title": {
+        "zh": "换一张版图",
+        "en": "A new floorplan"
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "key": "cut",
+      "chapter": 1,
+      "title": {
+        "zh": "版图先切成小块",
+        "en": "Cut the floorplan into tiles"
+      },
+      "view": "cut",
+      "utterances": {
+        "zh": [
+          {
+            "id": "cut-1",
+            "displayText": "布局刚做完：几百万个图形，连线 0 条。直接布线算不动，先切块。",
+            "speechText": "版图刚布局完。上面密密麻麻几百万个图形，一条线都还没画。这会儿让布线器直接去找路径，它算不动。所以它先干一件事：把版图切成小块。"
+          },
+          {
+            "id": "cut-2",
+            "displayText": "12 × 8，横向每 3、纵向每 4 切一刀 → 4 列 × 2 行 = 8 格。",
+            "speechText": "这块版图宽 12，高 8。横着切，每 3 个单位一刀，切出 4 列。竖着切，每 4 个单位一刀，切出 2 行。4 列 2 行，一共 8 个格子。"
+          },
+          {
+            "id": "cut-3",
+            "displayText": "每格记作 (i, j)：格内单元与走线，在这一层算一个整体。",
+            "speechText": "每个格子叫一个 GCell，用列号 i、行号 j 记下来。格子里的单元和走线，在这一层全当一个整体。"
+          },
+          {
+            "id": "cut-4",
+            "displayText": "几何里画线 → 图上选格子：点数从几百万降到 8。",
+            "speechText": "这么一来，布线就不是在版图上画线，而是在图上挑一串格子。要挑的点，从几百万个，掉到 8 个。"
+          },
+          {
+            "id": "cut-5",
+            "speechText": "格子切得越粗，算得越快，可看得也越粗。到底走哪一根轨道，交给详细布线。",
+            "displayText": "切得越粗越快，也越粗；走哪根轨道，交给详细布线。"
+          }
+        ],
+        "en": [
+          {
+            "id": "cut-1",
+            "displayText": "Placement has just finished. A few million shapes on the floorplan, and not one wire drawn. Routing straight on that geometry is hopeless, so the router first cuts the floorplan into tiles.",
+            "speechText": "Placement has just finished. A few million shapes on the floorplan, and not one wire drawn. Routing straight on that geometry is hopeless, so the router first cuts the floorplan into tiles."
+          },
+          {
+            "id": "cut-2",
+            "displayText": "12 × 8, GCell 3 × 4 → 4 columns × 2 rows = 8 tiles",
+            "speechText": "This floorplan is twelve wide and eight tall. Slice every three units across and every four up, and you get four columns and two rows: eight tiles."
+          },
+          {
+            "id": "cut-3",
+            "displayText": "Each tile is (i, j); everything inside it counts as one object here.",
+            "speechText": "Each tile is called a GCell, addressed by column i and row j. Everything inside a tile is treated as one object at this level."
+          },
+          {
+            "id": "cut-4",
+            "displayText": "Routing stops being about drawing lines in geometry and becomes choosing a sequence of tiles on a graph: eight nodes, and a search that is orders of magnitude smaller.",
+            "speechText": "Routing stops being about drawing lines in geometry and becomes choosing a sequence of tiles on a graph: eight nodes, and a search that is orders of magnitude smaller."
+          },
+          {
+            "id": "cut-5",
+            "speechText": "Coarser tiles run faster and see less; which track a net takes is left to detailed routing.",
+            "displayText": "Coarser tiles run faster and see less; which track a net takes is left to detailed routing."
+          }
+        ]
+      },
+      "cues": {
+        "zh": [
+          {
+            "action": "chip",
+            "utterance": "cut-1",
+            "phrase": "切成小块"
+          },
+          {
+            "action": "outline",
+            "utterance": "cut-2",
+            "phrase": "宽 12，高 8"
+          },
+          {
+            "action": "cols",
+            "utterance": "cut-2",
+            "phrase": "横着切，每 3 个单位一刀"
+          },
+          {
+            "action": "rows",
+            "utterance": "cut-2",
+            "phrase": "竖着切，每 4 个单位一刀"
+          },
+          {
+            "action": "tiles",
+            "utterance": "cut-2",
+            "phrase": "一共 8 个格子"
+          },
+          {
+            "action": "labels",
+            "utterance": "cut-3",
+            "phrase": "用列号 i"
+          },
+          {
+            "action": "split",
+            "utterance": "cut-4",
+            "phrase": "在图上挑一串格子"
+          }
+        ],
+        "en": [
+          {
+            "action": "chip",
+            "utterance": "cut-1",
+            "phrase": "cuts the floorplan into tiles"
+          },
+          {
+            "action": "outline",
+            "utterance": "cut-2",
+            "phrase": "twelve wide and eight tall"
+          },
+          {
+            "action": "cols",
+            "utterance": "cut-2",
+            "phrase": "every three units across"
+          },
+          {
+            "action": "rows",
+            "utterance": "cut-2",
+            "phrase": "every four up"
+          },
+          {
+            "action": "tiles",
+            "utterance": "cut-2",
+            "phrase": "eight tiles"
+          },
+          {
+            "action": "labels",
+            "utterance": "cut-3",
+            "phrase": "column i and row j"
+          },
+          {
+            "action": "split",
+            "utterance": "cut-4",
+            "phrase": "choosing a sequence of tiles"
+          }
+        ]
+      },
+      "params": {
+        "allowTrial": false
+      }
+    },
+    {
+      "key": "map",
+      "chapter": 2,
+      "title": {
+        "zh": "坐标落到格子",
+        "en": "From coordinates to tiles"
+      },
+      "view": "map",
+      "utterances": {
+        "zh": [
+          {
+            "id": "map-1",
+            "displayText": "A (1, 1) → ⌊1/3⌋ = 0，⌊1/4⌋ = 0 → (0, 0)",
+            "speechText": "坐标怎么落进格子，拿四个点走一遍。下面报的数，都是先横后竖。先看 A，坐标 1，1。1 除以 3，得 0.33，向下取整是 0；另一个 1 除以 4，也是 0。所以 A 在 0 列 0 行。"
+          },
+          {
+            "id": "map-2",
+            "displayText": "D (8, 5) → ⌊8/3⌋ = 2，⌊5/4⌋ = 1 → (2, 1)",
+            "speechText": "再看 D，8，5。8 除以 3 得 2.67，向下取整是 2；5 除以 4 得 1.25，取整是 1。所以 D 在 2 列 1 行。"
+          },
+          {
+            "id": "map-3",
+            "displayText": "B (8, 1)：四舍五入得 3，但第 3 列从 x = 9 起，装不下 8。",
+            "speechText": "这里要小心：是向下取整，不是四舍五入。拿 B 试，8，1。8 除以 3 还是 2.67，四舍五入会得 3。可是 3 号列从 9 才开始，B 根本不在里面。"
+          },
+          {
+            "id": "map-4",
+            "displayText": "F (6, 3)：x = 6 正在分界线上 → 归右格 (2, 0)",
+            "speechText": "F 更特殊，6，3。6 正好压在分界线上，因为 2 乘 3 得 6。向下取整，把它推进右边那一格。所以 F 在 2 列 0 行。"
+          },
+          {
+            "id": "map-5",
+            "displayText": "B 与 F 同格：零长度 net，不占任何一条边。",
+            "speechText": "结果 B 和 F 挤进了同一个格子。它俩之间那根线，在格图上长度是 0，一条边都不占。"
+          }
+        ],
+        "en": [
+          {
+            "id": "map-1",
+            "displayText": "A (1, 1) → i = ⌊1/3⌋ = 0, j = ⌊1/4⌋ = 0 → (0, 0)",
+            "speechText": "Cell A sits at x one, y one. One over three is zero point three three, floor gives zero; one over four floors to zero as well. So A lands in tile zero, zero."
+          },
+          {
+            "id": "map-2",
+            "displayText": "D (8, 5) → ⌊8/3⌋ = 2, ⌊5/4⌋ = 1 → (2, 1)",
+            "speechText": "D is at eight and five. Eight over three is two point six seven, floor two; five over four is one point two five, floor one. D lands in tile two, one."
+          },
+          {
+            "id": "map-3",
+            "displayText": "B (8, 1) → ⌊8/3⌋ = 2; rounding gives 3, but column 3 covers x 9–12, not x = 8.",
+            "speechText": "Note that this is floor, not rounding. Eight over three is two point six seven, so rounding gives three, but column three starts at x nine, and B's point at eight is not inside it."
+          },
+          {
+            "id": "map-4",
+            "displayText": "F (6, 3) → x = 6 = 2 × 3, right on the boundary → tile (2, 0)",
+            "speechText": "F's x is exactly six, sitting on the line between columns one and two. Floor pushes it into the tile on the right, so F is in tile two, zero."
+          },
+          {
+            "id": "map-5",
+            "displayText": "B and F share tile (2, 0): a zero-length net that occupies no edge.",
+            "speechText": "That puts B and F in the same tile. The net between them has length zero on this graph and occupies no edge."
+          }
+        ]
+      },
+      "cues": {
+        "zh": [
+          {
+            "action": "units",
+            "utterance": "map-1",
+            "phrase": "拿四个点走一遍"
+          },
+          {
+            "action": "a",
+            "utterance": "map-1",
+            "phrase": "先看 A，坐标 1，1"
+          },
+          {
+            "action": "a-res",
+            "utterance": "map-1",
+            "phrase": "所以 A 在 0 列 0 行"
+          },
+          {
+            "action": "d",
+            "utterance": "map-2",
+            "phrase": "再看 D，8，5"
+          },
+          {
+            "action": "d-res",
+            "utterance": "map-2",
+            "phrase": "所以 D 在 2 列 1 行"
+          },
+          {
+            "action": "b",
+            "utterance": "map-3",
+            "phrase": "是向下取整，不是四舍五入"
+          },
+          {
+            "action": "f",
+            "utterance": "map-4",
+            "phrase": "6 正好压在分界线上"
+          },
+          {
+            "action": "f-res",
+            "utterance": "map-4",
+            "phrase": "所以 F 在 2 列 0 行"
+          },
+          {
+            "action": "same",
+            "utterance": "map-5",
+            "phrase": "B 和 F 挤进了同一个格子"
+          }
+        ],
+        "en": [
+          {
+            "action": "units",
+            "utterance": "map-1",
+            "phrase": "Cell A sits at"
+          },
+          {
+            "action": "a",
+            "utterance": "map-1",
+            "phrase": "x one, y one"
+          },
+          {
+            "action": "a-res",
+            "utterance": "map-1",
+            "phrase": "A lands in tile zero, zero"
+          },
+          {
+            "action": "d",
+            "utterance": "map-2",
+            "phrase": "D is at eight and five"
+          },
+          {
+            "action": "d-res",
+            "utterance": "map-2",
+            "phrase": "D lands in tile two, one"
+          },
+          {
+            "action": "b",
+            "utterance": "map-3",
+            "phrase": "floor, not rounding"
+          },
+          {
+            "action": "f",
+            "utterance": "map-4",
+            "phrase": "F's x is exactly six"
+          },
+          {
+            "action": "f-res",
+            "utterance": "map-4",
+            "phrase": "F is in tile two, zero"
+          },
+          {
+            "action": "same",
+            "utterance": "map-5",
+            "phrase": "B and F in the same tile"
+          }
+        ]
+      },
+      "params": {
+        "allowTrial": false
+      }
+    },
+    {
+      "key": "edges",
+      "chapter": 3,
+      "title": {
+        "zh": "哪些格子能连边",
+        "en": "Which tiles are connected"
+      },
+      "view": "edges",
+      "utterances": {
+        "zh": [
+          {
+            "id": "edges-1",
+            "displayText": "连边的条件只有一个：两格共用一条边界。",
+            "speechText": "两个格子能不能连边，只看一件事：有没有共用一条边界。"
+          },
+          {
+            "id": "edges-2",
+            "displayText": "只连上下左右；斜对角必须绕行，不画边。",
+            "speechText": "所以只有上下左右四个方向。斜着的两个格子，得绕一个格子才通，格图上不连这条边。"
+          },
+          {
+            "id": "edges-3",
+            "displayText": "横 3 × 2 = 6；竖 1 × 4 = 4；合计 10 条。",
+            "speechText": "数一遍。横边：一行 3 条，2 行就是 6 条；竖边：一列 1 条，4 列就是 4 条。合起来，整张图 10 条边。"
+          },
+          {
+            "id": "edges-4",
+            "displayText": "角格度数 2；非角格左右各 1、向上 1，度数 3。",
+            "speechText": "一个格子连着几条边，叫它的度数。四个角，各 2 条；另外四个不在角上，左右各 1 条，再往上 1 条，一共 3 条。"
+          },
+          {
+            "id": "edges-5",
+            "displayText": "8 点 · 10 边；单元 → 点，net → 路径。",
+            "speechText": "8 个点，10 条边，这就是这块版图的布线图。单元落在格子上，一根线就变成图上的一条路径。"
+          }
+        ],
+        "en": [
+          {
+            "id": "edges-1",
+            "displayText": "One condition for an edge: the two tiles share a boundary.",
+            "speechText": "Whether two tiles are connected comes down to one thing: do they share a boundary."
+          },
+          {
+            "id": "edges-2",
+            "displayText": "Four directions only; diagonal neighbours get no edge.",
+            "speechText": "So only the four directions count. Two tiles that touch at a corner must go around one tile, and the graph has no edge for that."
+          },
+          {
+            "id": "edges-3",
+            "displayText": "Horizontal 3 × 2 = 6; vertical 1 × 4 = 4; ten edges in total.",
+            "speechText": "Count them: three horizontal edges per row, two rows, six. One vertical edge per column, four columns, four. Ten edges in total."
+          },
+          {
+            "id": "edges-4",
+            "displayText": "The number of edges at a tile is its degree. The four corners have two; the other four are not corners, so each gets left, right and one upwards, three in all.",
+            "speechText": "The number of edges at a tile is its degree. The four corners have two; the other four are not corners, so each gets left, right and one upwards, three in all."
+          },
+          {
+            "id": "edges-5",
+            "displayText": "8 nodes · 10 edges: the routing graph of the floorplan.",
+            "speechText": "Eight nodes and ten edges: this graph is the routing picture of the floorplan. A cell becomes a node, and a net becomes a path on it."
+          }
+        ]
+      },
+      "cues": {
+        "zh": [
+          {
+            "action": "rule",
+            "utterance": "edges-1",
+            "phrase": "共用一条边界"
+          },
+          {
+            "action": "noDiag",
+            "utterance": "edges-2",
+            "phrase": "斜着的两个格子"
+          },
+          {
+            "action": "h",
+            "utterance": "edges-3",
+            "phrase": "2 行就是 6 条"
+          },
+          {
+            "action": "v",
+            "utterance": "edges-3",
+            "phrase": "4 列就是 4 条"
+          },
+          {
+            "action": "count",
+            "utterance": "edges-3",
+            "phrase": "整张图 10 条边"
+          },
+          {
+            "action": "deg",
+            "utterance": "edges-4",
+            "phrase": "叫它的度数"
+          },
+          {
+            "action": "units",
+            "utterance": "edges-5",
+            "phrase": "单元落在格子上"
+          }
+        ],
+        "en": [
+          {
+            "action": "rule",
+            "utterance": "edges-1",
+            "phrase": "share a boundary"
+          },
+          {
+            "action": "noDiag",
+            "utterance": "edges-2",
+            "phrase": "touch at a corner"
+          },
+          {
+            "action": "h",
+            "utterance": "edges-3",
+            "phrase": "two rows, six"
+          },
+          {
+            "action": "v",
+            "utterance": "edges-3",
+            "phrase": "four columns, four"
+          },
+          {
+            "action": "count",
+            "utterance": "edges-3",
+            "phrase": "Ten edges in total"
+          },
+          {
+            "action": "deg",
+            "utterance": "edges-4",
+            "phrase": "is its degree"
+          },
+          {
+            "action": "units",
+            "utterance": "edges-5",
+            "phrase": "A cell becomes a node"
+          }
+        ]
+      },
+      "params": {
+        "allowTrial": false
+      }
+    },
+    {
+      "key": "tree",
+      "chapter": 4,
+      "title": {
+        "zh": "一根 net 是一棵树",
+        "en": "A net is a tree"
+      },
+      "view": "tree",
+      "utterances": {
+        "zh": [
+          {
+            "id": "tree-1",
+            "displayText": "两个端子 → 一条路径；三个以上 → 一棵树。",
+            "speechText": "边和点都有了。接下来看一根 net 长什么样：两个端子是一条路径，端子一多，就成了一棵树。"
+          },
+          {
+            "id": "tree-2",
+            "displayText": "三个端子：A (0,0)、C (0,1)、D (2,1)。",
+            "speechText": "拿三个端子试：A 在左上角，C 在它下面一格，D 在 C 右边两格。三个点，要连成一片。"
+          },
+          {
+            "id": "tree-3",
+            "displayText": "按点对连：A–C 1 条 + A–D 3 条 = 4 条",
+            "speechText": "最直觉的连法是两两连：A 到 C，一条边；A 到 D，横着两步、再竖着一步，三条边。加起来四条。"
+          },
+          {
+            "id": "tree-4",
+            "displayText": "连成树：A–C 1 条 + C–D 2 条 = 3 条",
+            "speechText": "换一种连法。A 先下到 C，一段；C 再往右走到 D，两段。一条加两条，三条边就够了。"
+          },
+          {
+            "id": "tree-5",
+            "displayText": "树只要求连通，不要求端子两两直连。",
+            "speechText": "少了哪一条？少了 A 到 D 那趟远路。树只要求所有端子连成一片。"
+          },
+          {
+            "id": "tree-6",
+            "displayText": "分叉落在空格点上 → Steiner 点",
+            "speechText": "这个例子里，分叉正好落在端子 C 上。真实 net 端子多、摆得散，分叉就可能落在空格点上，那叫 Steiner 点。"
+          },
+          {
+            "id": "tree-7",
+            "displayText": "最短树是 NP-hard；工具用近似，不求最优。",
+            "speechText": "找最短的树是 NP-hard，规模一大算不出最优，工具只能用近似。"
+          }
+        ],
+        "en": [
+          {
+            "id": "tree-1",
+            "displayText": "Two terminals → one path. More than two → a tree.",
+            "speechText": "Edges and nodes are in place. Now, what does one net look like on this graph? Two terminals make a path, the one drawn at the end of the last chapter. With more terminals it stops being a line and becomes a tree."
+          },
+          {
+            "id": "tree-2",
+            "displayText": "Three terminals: A (0,0), C (0,1), D (2,1).",
+            "speechText": "Take three terminals. A sits at zero, zero; C at zero, one; D at two, one. Three points that must end up connected."
+          },
+          {
+            "id": "tree-3",
+            "displayText": "Join pairwise: A–C 1 edge + A–D 3 edges = 4",
+            "speechText": "The obvious way is pairwise: A to C, one edge; A to D, two across and one up, three edges. Four in all."
+          },
+          {
+            "id": "tree-4",
+            "displayText": "Grow a tree: A–C 1 edge + C–D 2 edges = 3",
+            "speechText": "Another way. A drops to C, one segment, then C runs right to D, two segments. One plus two: three edges are enough."
+          },
+          {
+            "id": "tree-5",
+            "displayText": "A tree only has to connect every terminal.",
+            "speechText": "Which edge was saved? The long way from A to D. A tree has one requirement: every terminal ends up connected. It does not care which pairs are joined directly."
+          },
+          {
+            "id": "tree-6",
+            "displayText": "A branch on an empty grid point → Steiner point",
+            "speechText": "Here the branch happens to land on terminal C. Real nets carry dozens of terminals spread over many tiles, so the branch can land on an empty grid point. That point is called a Steiner point."
+          },
+          {
+            "id": "tree-7",
+            "displayText": "Shortest tree is NP-hard; tools settle for near-optimal.",
+            "speechText": "Finding the shortest tree is NP-hard: at real scale you cannot compute the optimum. Tools settle for an approximation, growing a tree quickly and then improving it locally."
+          }
+        ]
+      },
+      "cues": {
+        "zh": [
+          {
+            "action": "three",
+            "utterance": "tree-1",
+            "phrase": "成了一棵树"
+          },
+          {
+            "action": "pair",
+            "utterance": "tree-3",
+            "phrase": "最直觉的连法是两两连"
+          },
+          {
+            "action": "sum4",
+            "utterance": "tree-3",
+            "phrase": "加起来四条"
+          },
+          {
+            "action": "grow",
+            "utterance": "tree-4",
+            "phrase": "换一种连法"
+          },
+          {
+            "action": "sum3",
+            "utterance": "tree-4",
+            "phrase": "三条边就够了"
+          },
+          {
+            "action": "save",
+            "utterance": "tree-5",
+            "phrase": "少了哪一条"
+          },
+          {
+            "action": "steiner",
+            "utterance": "tree-6",
+            "phrase": "叫 Steiner 点"
+          },
+          {
+            "action": "hard",
+            "utterance": "tree-7",
+            "phrase": "是 NP-hard"
+          }
+        ],
+        "en": [
+          {
+            "action": "three",
+            "utterance": "tree-1",
+            "phrase": "becomes a tree"
+          },
+          {
+            "action": "pair",
+            "utterance": "tree-3",
+            "phrase": "obvious way is pairwise"
+          },
+          {
+            "action": "sum4",
+            "utterance": "tree-3",
+            "phrase": "Four in all"
+          },
+          {
+            "action": "grow",
+            "utterance": "tree-4",
+            "phrase": "Another way"
+          },
+          {
+            "action": "sum3",
+            "utterance": "tree-4",
+            "phrase": "three edges are enough"
+          },
+          {
+            "action": "save",
+            "utterance": "tree-5",
+            "phrase": "Which edge was saved"
+          },
+          {
+            "action": "steiner",
+            "utterance": "tree-6",
+            "phrase": "called a Steiner point"
+          },
+          {
+            "action": "hard",
+            "utterance": "tree-7",
+            "phrase": "is NP-hard"
+          }
+        ]
+      },
+      "params": {
+        "allowTrial": false
+      }
+    },
+    {
+      "key": "capacity",
+      "chapter": 5,
+      "title": {
+        "zh": "边容量与溢出",
+        "en": "Capacity and overflow"
+      },
+      "view": "capacity",
+      "utterances": {
+        "zh": [
+          {
+            "id": "cap-1",
+            "displayText": "cap(e)：这条边界最多能过几根线。",
+            "speechText": "每条边上还挂着一个数，叫容量。它的意思是：这条边界最多能挤过几根线。"
+          },
+          {
+            "id": "cap-2",
+            "displayText": "边界宽 3，扣掉电源、地、间距，剩下的轨道有限。",
+            "speechText": "为什么有限？格子才 3 个单位宽，扣掉电源、地线、最小间距，能并排过去的轨道就剩那么几条。容量记的就是这个数。"
+          },
+          {
+            "id": "cap-3",
+            "displayText": "本课 cap 取 2；真实工具按边界单独算。已分配的线数 → usage。",
+            "speechText": "这一课为了看清规则，每条边都取 2。真实工具里，每条边界单独算。已经定下要走这条边的那几根线，叫 usage。"
+          },
+          {
+            "id": "cap-4",
+            "speechText": "比如 3 根线挤在同一行。中间那条边，要过 3 根；两边那两条，各过 2 根。",
+            "displayText": "3 根线挤一行：中间边过 3 根，两边各过 2 根。"
+          },
+          {
+            "id": "cap-5",
+            "displayText": "ov = max(0, usage − cap)：3 − 2 = 1；2 − 2 = 0（满，不溢出）。",
+            "speechText": "溢出，就是 usage 减容量，小于 0 记 0。中间那条，3 减 2，溢出一条；两边，2 减 2 得 0，满了，但不溢出。"
+          },
+          {
+            "id": "cap-6",
+            "displayText": "总溢出 = Σ ov(e) = 1；不为 0 → rip-up 或改布局。",
+            "speechText": "溢出是布线器最在意的数。只要它不是 0，就得拆掉几根线重新走，甚至回头改布局。详细布线接手的，就是这张带容量的图。"
+          }
+        ],
+        "en": [
+          {
+            "id": "cap-1",
+            "displayText": "cap(e): how many wires this boundary can still take.",
+            "speechText": "Each edge carries a number called capacity: how many wires this boundary can still take."
+          },
+          {
+            "id": "cap-2",
+            "displayText": "A 3-wide boundary, minus power, ground and spacing, leaves only a few tracks.",
+            "speechText": "Why is it finite? A tile is three units wide. Take away power, ground and spacing, and only a few tracks fit through side by side. Capacity records that physical limit as an integer."
+          },
+          {
+            "id": "cap-3",
+            "displayText": "For clarity this lesson gives every edge the same capacity of two; real tools compute it per boundary. The count of nets already committed to an edge is its usage.",
+            "speechText": "For clarity this lesson gives every edge the same capacity of two; real tools compute it per boundary. The count of nets already committed to an edge is its usage."
+          },
+          {
+            "id": "cap-4",
+            "speechText": "With three nets packed into one row, the middle edge carries three and the two sides reach two.",
+            "displayText": "With three nets packed into one row, the middle edge carries three and the two sides reach two."
+          },
+          {
+            "id": "cap-5",
+            "displayText": "ov = max(0, usage − cap): 3 − 2 = 1; 2 − 2 = 0, full but legal.",
+            "speechText": "Overflow is usage minus capacity, floored at zero. The middle edge overflows by one; the sides give two minus two, which is zero, so they are full but legal."
+          },
+          {
+            "id": "cap-6",
+            "displayText": "Overflow is the number a router is judged on. If it is not zero, some nets are ripped up and rerouted, or the placement is revised. Detailed routing receives this graph with its capacities.",
+            "speechText": "Overflow is the number a router is judged on. If it is not zero, some nets are ripped up and rerouted, or the placement is revised. Detailed routing receives this graph with its capacities."
+          }
+        ]
+      },
+      "cues": {
+        "zh": [
+          {
+            "action": "cap",
+            "utterance": "cap-1",
+            "phrase": "叫容量"
+          },
+          {
+            "action": "why",
+            "utterance": "cap-2",
+            "phrase": "为什么有限"
+          },
+          {
+            "action": "nums",
+            "utterance": "cap-4",
+            "phrase": "各过 2 根"
+          },
+          {
+            "action": "usage",
+            "utterance": "cap-3",
+            "phrase": "叫 usage"
+          },
+          {
+            "action": "nets",
+            "utterance": "cap-4",
+            "phrase": "3 根线挤在同一行"
+          },
+          {
+            "action": "ov",
+            "utterance": "cap-5",
+            "phrase": "溢出，就是 usage 减容量"
+          },
+          {
+            "action": "eq",
+            "utterance": "cap-5",
+            "phrase": "满了，但不溢出"
+          },
+          {
+            "action": "metric",
+            "utterance": "cap-6",
+            "phrase": "最在意的数"
+          }
+        ],
+        "en": [
+          {
+            "action": "cap",
+            "utterance": "cap-1",
+            "phrase": "called capacity"
+          },
+          {
+            "action": "why",
+            "utterance": "cap-2",
+            "phrase": "Why is it finite"
+          },
+          {
+            "action": "nums",
+            "utterance": "cap-4",
+            "phrase": "the two sides reach two"
+          },
+          {
+            "action": "usage",
+            "utterance": "cap-3",
+            "phrase": "is its usage"
+          },
+          {
+            "action": "nets",
+            "utterance": "cap-4",
+            "phrase": "three nets packed into one row"
+          },
+          {
+            "action": "ov",
+            "utterance": "cap-5",
+            "phrase": "usage minus capacity"
+          },
+          {
+            "action": "eq",
+            "utterance": "cap-5",
+            "phrase": "full but legal"
+          },
+          {
+            "action": "metric",
+            "utterance": "cap-6",
+            "phrase": "the number a router is judged on"
+          }
+        ]
+      },
+      "params": {
+        "allowTrial": false
+      },
+      "question": {
+        "answer": 0,
+        "zh": {
+          "prompt": "两边那两条边，也各过了 2 根线。它们的溢出是多少？",
+          "choices": [
+            "0",
+            "1",
+            "2"
+          ],
+          "replies": [
+            "对。2 减 2 得 0，用满了，但没溢出。",
+            "不对。1 是中间那条边的溢出，这两条只过了 2 根。",
+            "不对。2 是容量，不是溢出。溢出要拿 usage 减 cap。"
+          ]
+        },
+        "en": {
+          "prompt": "The two side edges also carry two nets. What is their overflow?",
+          "choices": [
+            "0",
+            "1",
+            "2"
+          ],
+          "replies": [
+            "Right: 2 − 2 = 0. Full, not over.",
+            "No. Only the part above capacity counts: 2 − 2 = 0.",
+            "No. Only the part above capacity counts: 2 − 2 = 0."
+          ]
+        }
+      }
+    },
+    {
+      "key": "detour",
+      "chapter": 6,
+      "title": {
+        "zh": "溢出之后",
+        "en": "After overflow"
+      },
+      "view": "detour",
+      "utterances": {
+        "zh": [
+          {
+            "id": "det-1",
+            "displayText": "第 0 行：usage 2 / 3 / 2，中间溢出 1。",
+            "speechText": "上一幕停在溢出 1。第 0 行中间那条边挤了三根线，容量只有 2。"
+          },
+          {
+            "id": "det-2",
+            "displayText": "让 net3 让路：它最长，横跨整行。",
+            "speechText": "总得有人让路。三根里 net3 最长，从最左边一直拉到最右边，就让它换条路。"
+          },
+          {
+            "id": "det-3",
+            "displayText": "改走第 1 行：(0,0) ↓ (0,1) → (3,1) ↑ (3,0)",
+            "speechText": "第 0 行挤，就往下一行走。net3 从 0 列 0 行下去，沿第 1 行横着走三段，到 3 列 1 行，再上来。"
+          },
+          {
+            "id": "det-4",
+            "displayText": "第 0 行 usage 1 / 2 / 1，总溢出归零。",
+            "speechText": "再回头看第 0 行。三条边剩下 1 根、2 根、1 根，一条都没超，总溢出归零。"
+          },
+          {
+            "id": "det-5",
+            "displayText": "代价：net3 长度 3 → 5，多走两条边。",
+            "speechText": "代价在长度上。net3 原来 3 条边，现在 5 条，多走两条。溢出换线长，这就是这笔交易。"
+          },
+          {
+            "id": "det-6",
+            "displayText": "拆 → 换路 → 重算，一轮一轮迭代。",
+            "speechText": "拆一根、换条路、重算；不行再拆。全局布线就是这么一轮轮磨出来的。"
+          },
+          {
+            "id": "det-7",
+            "displayText": "试一试：点两条路，比较溢出与长度。",
+            "speechText": "这两条路差多少，你自己点一下就知道。点第 1 行，看溢出和长度怎么变。"
+          }
+        ],
+        "en": [
+          {
+            "id": "det-1",
+            "displayText": "Row 0: usage 2 / 3 / 2, the middle edge overflows by 1.",
+            "speechText": "The last chapter stopped at overflow one: the middle edge of row zero carries three nets, and capacity is two."
+          },
+          {
+            "id": "det-2",
+            "displayText": "net3 gives way: it is the longest, spanning the row.",
+            "speechText": "Someone has to move. Of the three, net3 is the longest, stretched from the far left to the far right, so it gives way."
+          },
+          {
+            "id": "det-3",
+            "displayText": "Borrow row 1: (0,0) ↓ (0,1) → (3,1) ↑ (3,0)",
+            "speechText": "Row zero is crowded, so borrow row one. net3 drops from zero, zero, runs three edges across row one, reaches three, one, and climbs back up."
+          },
+          {
+            "id": "det-4",
+            "displayText": "Row 0 usage 1 / 2 / 1; total overflow is zero.",
+            "speechText": "Look back at row zero. Its three edges now carry one, two and one. Nothing exceeds capacity, and total overflow is zero."
+          },
+          {
+            "id": "det-5",
+            "displayText": "The price: net3 goes from 3 edges to 5.",
+            "speechText": "The price is length. net3 used to take three edges; now it takes five, two more than before. Overflow bought with wire length: that is the trade."
+          },
+          {
+            "id": "det-6",
+            "displayText": "Rip up, reroute, recount: the loop.",
+            "speechText": "Rip up a net, reroute it, recount the overflow; if that fails, rip up another. Global routing grinds through this loop until overflow reaches zero, or stops falling."
+          },
+          {
+            "id": "det-7",
+            "displayText": "Try it: tap either route and compare overflow with length.",
+            "speechText": "How far apart the two routes are, you can find out yourself. Tap row one and watch what happens to overflow and length."
+          }
+        ]
+      },
+      "cues": {
+        "zh": [
+          {
+            "action": "state",
+            "utterance": "det-1",
+            "phrase": "上一幕停在溢出 1"
+          },
+          {
+            "action": "who",
+            "utterance": "det-2",
+            "phrase": "就让它换条路"
+          },
+          {
+            "action": "move",
+            "utterance": "det-3",
+            "phrase": "就往下一行走"
+          },
+          {
+            "action": "clear",
+            "utterance": "det-4",
+            "phrase": "总溢出归零"
+          },
+          {
+            "action": "cost",
+            "utterance": "det-5",
+            "phrase": "多走两条"
+          },
+          {
+            "action": "loop",
+            "utterance": "det-6",
+            "phrase": "一轮轮磨出来的"
+          },
+          {
+            "action": "try",
+            "utterance": "det-7",
+            "phrase": "你自己点一下就知道"
+          }
+        ],
+        "en": [
+          {
+            "action": "state",
+            "utterance": "det-1",
+            "phrase": "stopped at overflow one"
+          },
+          {
+            "action": "who",
+            "utterance": "det-2",
+            "phrase": "so it gives way"
+          },
+          {
+            "action": "move",
+            "utterance": "det-3",
+            "phrase": "so borrow row one"
+          },
+          {
+            "action": "clear",
+            "utterance": "det-4",
+            "phrase": "total overflow is zero"
+          },
+          {
+            "action": "cost",
+            "utterance": "det-5",
+            "phrase": "two more than before"
+          },
+          {
+            "action": "loop",
+            "utterance": "det-6",
+            "phrase": "grinds through this loop"
+          },
+          {
+            "action": "try",
+            "utterance": "det-7",
+            "phrase": "you can find out yourself"
+          }
+        ]
+      },
+      "params": {
+        "allowTrial": true,
+        "trialCandidates": [
+          "row0",
+          "row1"
+        ]
+      }
+    },
+    {
+      "key": "handoff",
+      "chapter": 7,
+      "title": {
+        "zh": "换一张版图",
+        "en": "A new floorplan"
+      },
+      "view": "handoff",
+      "utterances": {
+        "zh": [
+          {
+            "id": "hand-1",
+            "displayText": "12 × 6，GCell 3 × 3 → 4 列 × 2 行：除数全变了。",
+            "speechText": "换一张版图。宽 12，高 6，格子改成 3 乘 3。除数变了，行列数也变了，同一个坐标会落到别的格子里。"
+          },
+          {
+            "id": "hand-2",
+            "displayText": "S (5, 4) → 哪一格？算完去实验里放回五个单元。",
+            "speechText": "先看单元 S，5，4。它在哪一格，你自己算。算完到下面的实验里，把五个单元放回去。"
+          }
+        ],
+        "en": [
+          {
+            "id": "hand-1",
+            "displayText": "12 × 6, GCell 3 × 3 → 4 columns × 2 rows; both divisors changed.",
+            "speechText": "Now a different floorplan: twelve wide by six tall, with tiles of three by three. The divisor changes, the row and column counts change, and the same coordinate lands somewhere else."
+          },
+          {
+            "id": "hand-2",
+            "displayText": "S (5, 4) → which tile?",
+            "speechText": "Start with cell S at five and four. Work out which tile it belongs to, then place all five cells in the lab below."
+          }
+        ]
+      },
+      "cues": {
+        "zh": [
+          {
+            "action": "newChip",
+            "utterance": "hand-1",
+            "phrase": "换一张版图"
+          },
+          {
+            "action": "newGrid",
+            "utterance": "hand-1",
+            "phrase": "格子改成 3 乘 3"
+          },
+          {
+            "action": "dot",
+            "utterance": "hand-2",
+            "phrase": "先看单元 S"
+          },
+          {
+            "action": "ask",
+            "utterance": "hand-2",
+            "phrase": "它在哪一格"
+          }
+        ],
+        "en": [
+          {
+            "action": "newChip",
+            "utterance": "hand-1",
+            "phrase": "different floorplan"
+          },
+          {
+            "action": "newGrid",
+            "utterance": "hand-1",
+            "phrase": "tiles of three by three"
+          },
+          {
+            "action": "dot",
+            "utterance": "hand-2",
+            "phrase": "cell S at five and four"
+          },
+          {
+            "action": "ask",
+            "utterance": "hand-2",
+            "phrase": "which tile it belongs to"
+          }
+        ]
+      },
+      "params": {
+        "allowTrial": false
+      }
+    }
+  ]
+}

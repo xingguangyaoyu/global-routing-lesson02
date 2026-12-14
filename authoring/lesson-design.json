@@ -1,0 +1,561 @@
+{
+  "schema": "course-design/v2",
+  "delivery": {
+    "languages": [
+      "zh",
+      "en"
+    ],
+    "entry": "index.html"
+  },
+  "brief": {
+    "audience": "会看平面坐标、见过简单图的理工科大学生；第一次接触全局布线，没有 EDA 工具经验，不知道 GCell、边容量这些词在工程里指什么。",
+    "prior": [
+      "能用横纵坐标描述平面上一点的位置",
+      "知道图由点和边组成，知道节点的邻居"
+    ],
+    "engineering": {
+      "where": "布局完成之后的全局布线阶段：布线器先在所有 net 的端点之间选一串 GCell，再由详细布线在选中的格子里分配具体轨道。",
+      "input": "芯片尺寸（12 × 8 单位）、每个单元的版图坐标、GCell 的宽高切分（3 × 4）、以及每条 GCell 边界的可走轨道数。",
+      "constraint": "只能沿共边的相邻格子走；一条边界能并排穿过的线数有上限，超过就是溢出。",
+      "output": "一张带容量的 GCell 图：8 个点、10 条边，每条边带 usage 与 cap，能算出溢出；多端子 net 表示为树，溢出后能给出改道路线。",
+      "use": "这张图交给后续的路由算法（模式布线、迷宫布线、rip-up reroute），它们要压到 0 的正是这张图上的总溢出。"
+    },
+    "goal": "给定芯片尺寸、GCell 切分和单元坐标，学生能自己把单元落到格子里、说清哪两格之间有边、判断一条边界是否溢出，并知道多端子 net 是一棵树、溢出之后靠改道把总溢出压回 0。",
+    "algorithm": "坐标到格子：i = floor(x / GCellW)，j = floor(y / GCellH)，截断到 [0, NX-1] × [0, NY-1]；边只连共边的四邻接格子；边的溢出 ov(e) = max(0, usage(e) − cap(e))；多端子 net 是一棵树，树的每一段各计一次 usage；溢出不为 0 时把一条 net 改走相邻行，总溢出可能归零，代价是线长增加。",
+    "assumptions": [
+      "格子是规则的矩形切分，切分方向与芯片边界平行",
+      "本课的示例 net 两端落在同一行或同一列，路径唯一，不涉及折线走法的选择",
+      "容量取固定整数 2，代表这条边界上可并排通过的轨道数，不随 net 变化"
+    ],
+    "sources": [
+      {
+        "ref": "eda-learning/platform/assets/global-routing-core.js（cellGcell / allEdges / neighbors / edgeOverflow）",
+        "facts": [
+          "i = clamp(floor(x/3), 0, 3)，j = clamp(floor(y/4), 0, 1)；芯片 12 × 8",
+          "allEdges 只生成四邻接边：横 3×2=6，竖 4×1=4，共 10 条",
+          "EDGE_CAPACITY = 2；edgeOverflow 用 max(0, usage − cap) 求和"
+        ]
+      },
+      {
+        "ref": "eda-learning/platform/tools/algorithm-walkthrough/global-routing-algos.js（routing-graph 走读）",
+        "facts": [
+          "四乘二的 GCell 网格，节点是格子，边是相邻关系，共 10 条边",
+          "靠边的格子 (1,0) 有 3 个邻居，角上只有 2 个",
+          "每条边记录 usage 与 capacity，溢出驱动 rip-up"
+        ]
+      },
+      {
+        "ref": "本课独立验算 authoring/model-check.py → authoring/model-check.json",
+        "facts": [
+          "A(1,1)→(0,0)、D(8,5)→(2,1)、B(8,1)→(2,0)、F(6,3)→(2,0)，B 与 F 同格",
+          "度数分布：四角 2，靠边的四格 3",
+          "容量示意：三条 net 同排时中间边 usage 3 → 溢出 1，两侧 usage 2 → 溢出 0"
+        ]
+      }
+    ],
+    "durationPolicy": "derive-from-content"
+  },
+  "lecture": {
+    "caseFile": "authoring/lecture-case.json",
+    "operations": [
+      "按芯片尺寸与 GCell 宽高数出格子行列数",
+      "用坐标除以格子边长向下取整，得到单元所属格子",
+      "只连共边格子，数出图的边数与各点度数",
+      "把三个端子连成一棵树，数清最少要几条边",
+      "把每条边的已有 net 数记成 usage",
+      "用 usage 减容量算每条边的溢出",
+      "把溢出的那条 net 改走第 1 行，重算整行 usage 与长度"
+    ],
+    "decisions": [
+      "坐标正好压在切分线上时归左格还是右格",
+      "斜对角的两格要不要连边",
+      "usage 等于容量时算不算溢出",
+      "同一根 net 的公共段在 usage 里算一次还是两次",
+      "溢出归零之后要不要接受多出来的线长"
+    ],
+    "resultArtifact": "讲解里从 12×8 版图推得的 8 点 10 边 GCell 图、一条溢出 1 与两条溢出 0 的容量示意、一棵 3 条边的三端子树，以及改道后第 0 行 1/2/1、net3 长度 3→5 的对照。",
+    "outline": [
+      {
+        "id": "cut",
+        "question": "为什么要把版图切成 GCell，切完布线问题变成了什么？",
+        "newLearning": "切格是把几何问题换成图问题的抽象：格子代表一小块区域，布线先选格子，具体轨道留给详细布线。"
+      },
+      {
+        "id": "map",
+        "question": "一个单元的坐标怎么变成格子编号？分界线上的单元算哪一格？",
+        "newLearning": "i 与 j 各自等于坐标除以格子边长后向下取整；向下取整保证不越界，也决定了压在分界线上的单元归右边、上边那一格。"
+      },
+      {
+        "id": "edges",
+        "question": "哪些格子之间才有边，这张图有多少条边、每个格子连几条？",
+        "newLearning": "只有共边的上下左右相邻才连边；4×2 的图有 10 条边；度数由位置决定，角 2、靠边 3。"
+      },
+      {
+        "id": "tree",
+        "question": "一根有三个端子的 net，在图上是一条线还是一棵树？",
+        "newLearning": "多端子 net 是一棵树：只要求所有端子连通，公共段只算一次。三端子最短 3 条边，按点对连是 1+3=4 条；分叉可能落在空格点，那叫 Steiner 点，最短树是 NP-hard。"
+      },
+      {
+        "id": "capacity",
+        "question": "边上的容量在工程上代表什么，usage 到多少才算溢出？",
+        "newLearning": "容量是这条边界能并排穿过的线数上限；溢出只看超出多少，用满等于容量仍然合法。"
+      },
+      {
+        "id": "detour",
+        "question": "溢出不为 0 时，布线器拿什么把它换回 0？",
+        "newLearning": "把最长的一条 net 改走相邻行：第 0 行 usage 从 2/3/2 降到 1/2/1，总溢出归零；代价是这条 net 从 3 条边变成 5 条。拆、换、重算，一轮一轮迭代。"
+      },
+      {
+        "id": "handoff",
+        "question": "换一张尺寸不同的版图，哪些量会跟着变？",
+        "newLearning": "格子边长变了，除数和格子行列数都变，同一个坐标会落进不同格子，必须重算而不能沿用上一张图。"
+      }
+    ]
+  },
+  "lab": {
+    "caseFile": "authoring/lab-case.json",
+    "operations": [
+      "在新芯片上把五个单元点进各自所属格子",
+      "点出新增 net N3 经过的每一条 GCell 边",
+      "把已有 net 数与新增 net 相加，得到每条边的 usage",
+      "给新 net N4 选一条路线，要求总溢出为 0"
+    ],
+    "decisions": [
+      "S 的纵坐标 4 在格子高 3 时属于哪一行",
+      "两端同行的 net 到底压在哪几条边上",
+      "N4 直走第 0 行还是绕第 1 行：溢出的代价与线长的代价怎么换"
+    ],
+    "deliverable": "提交一份结论：新增 net 经过的三条边各自或合计溢出多少（本例为 0，并说明哪两条边只是用满）。",
+    "grading": {
+      "accepts": "N3 的边集合恰好是第 0 行三条横边，且 N4 选绕第 1 行（4 条边）；提交后总溢出 0、表格 usage 2/1/2；允许点击顺序不同。",
+      "rejects": "N4 直走第 0 行（(2,0)–(3,0) 会到 3 条，溢出 1）；把用满当成溢出；N3 漏选或多选边。"
+    },
+    "choiceReason": "选同行端点是为了让路径唯一，学生只需判断经过哪几条边，不必先学折线走法；同时把答案设成 0 溢出，逼学生逐边累加，而不是照抄讲解里出现过的那次溢出。",
+    "contrast": {
+      "newUnknown": "新芯片格子高 3（讲解是 4）、只放五个单元、只有两条已布 net，新增 net 要学生自己点出边并累加。",
+      "copyAttempt": "照讲解的印象让 N4 直走第 0 行，或认为「用满就是溢出」。",
+      "copyFailsBecause": "本例 (2,0)–(3,0) 已有 N2 与 N3，再加 N4 就是 3 条、溢出 1；绕第 1 行后第 0 行维持 2/1/2，代价是 N4 多走 2 条边。",
+      "transferNeeded": "必须先做坐标到格子的取整，再用「共边才连边」找出边，最后用 max(0, usage − cap) 判断，三步缺一不可。"
+    }
+  },
+  "beats": [
+    {
+      "id": "b-cut",
+      "outlineId": "cut",
+      "question": "版图为什么必须先切成格子？",
+      "newLearning": "格子是抽象层，布线在格子图上选一串点，具体轨道留给详细布线。",
+      "whyNeeded": "不先建立抽象，后面的边和容量都无从谈起。",
+      "purpose": "context",
+      "narration": {
+        "zh": "几百万个图形上直接找路径走不通，先切块；12×8 的版图按 3 和 4 切出 4 列 2 行共 8 格。",
+        "en": "Millions of shapes make direct path search hopeless, so the floorplan is cut into tiles first."
+      },
+      "actions": [
+        {
+          "id": "a-chip",
+          "op": "transform",
+          "target": "版图轮廓",
+          "start": 0.05,
+          "end": 0.2,
+          "from": "空白画布",
+          "to": "12 × 8 的芯片矩形与坐标刻度",
+          "modelRef": "authoring/lecture-case.json",
+          "showsWhy": "先给出被切的整体，后面每一刀才有参照。"
+        },
+        {
+          "id": "a-cut",
+          "op": "derive",
+          "target": "切分线",
+          "start": 0.2,
+          "end": 0.55,
+          "from": "整块版图",
+          "to": "3 条竖切线、1 条横切线，得到 8 个格子",
+          "modelRef": "authoring/lecture-case.json",
+          "showsWhy": "格子的行列数由尺寸除以格子边长直接得出。"
+        },
+        {
+          "id": "a-label",
+          "op": "trace",
+          "target": "格子编号",
+          "start": 0.55,
+          "end": 0.75,
+          "from": "无编号的格子",
+          "to": "每格标出 (i, j)，共 4 × 2 = 8 个",
+          "modelRef": "authoring/lecture-case.json",
+          "showsWhy": "编号是后面所有运算的地址。"
+        }
+      ],
+      "interaction": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "b-map",
+      "outlineId": "map",
+      "question": "坐标怎么变成格子编号，分界线上的点归谁？",
+      "newLearning": "分别对两个坐标向下取整；四舍五入会越界，分界线归右格与上格。",
+      "whyNeeded": "不会映射就无法把 net 的端点放进图里。",
+      "purpose": "mechanism",
+      "narration": {
+        "zh": "A、D、B、F 四个单元逐个代入 floor(x/3) 与 floor(y/4)，B 与 F 落在同一格。",
+        "en": "Four cells are mapped one by one; B and F end up in the same tile."
+      },
+      "actions": [
+        {
+          "id": "a-a",
+          "op": "derive",
+          "target": "单元 A",
+          "start": 0.05,
+          "end": 0.25,
+          "from": "A 在 (1, 1) 的坐标",
+          "to": "A 落入格子 (0, 0)",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "两个方向各自除、各自取整，可以分别核对。"
+        },
+        {
+          "id": "a-d",
+          "op": "derive",
+          "target": "单元 D",
+          "start": 0.25,
+          "end": 0.45,
+          "from": "D 在 (8, 5)",
+          "to": "D 落入格子 (2, 1)",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "行列都超过整数倍时，取整结果与直觉一致。"
+        },
+        {
+          "id": "a-b",
+          "op": "compare",
+          "target": "单元 B 的取整方式",
+          "start": 0.45,
+          "end": 0.65,
+          "from": "8/3 四舍五入得 3",
+          "to": "floor 得 2，列号 3 合法、4 不存在",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "两种取整给出不同的格子，其中一种越界。"
+        },
+        {
+          "id": "a-f",
+          "op": "derive",
+          "target": "单元 F",
+          "start": 0.65,
+          "end": 0.9,
+          "from": "F 的 x 正好等于 6，压在 2×3 的分界线上",
+          "to": "F 归右格 (2, 0)，与 B 同格",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "分界线的归属不是随意约定，是 floor 的直接结果。"
+        }
+      ],
+      "interaction": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "b-edges",
+      "outlineId": "edges",
+      "question": "哪些格子之间有边，整张图几条边、每点几条？",
+      "newLearning": "只连共边相邻；横 6 竖 4 共 10 条；度数与位置有关。",
+      "whyNeeded": "路径只能在边上走，边集合错了后续容量就算错。",
+      "purpose": "mechanism",
+      "narration": {
+        "zh": "只有共边才连；横边六条、竖边四条，共十条；角上度数 2，靠边 3。",
+        "en": "Only shared edges connect; six horizontal plus four vertical edges, degrees two or three."
+      },
+      "actions": [
+        {
+          "id": "a-rule",
+          "op": "compare",
+          "target": "相邻关系",
+          "start": 0.05,
+          "end": 0.25,
+          "from": "斜对角两格看似相邻",
+          "to": "没有共边，图上不画这条边",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "斜着走要绕一格，抽象层只记录跨过哪条边界。"
+        },
+        {
+          "id": "a-h",
+          "op": "accumulate",
+          "target": "横边",
+          "start": 0.25,
+          "end": 0.45,
+          "from": "0 条",
+          "to": "每行 3 条 × 2 行 = 6 条",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "边数可以按方向分别数出来再相加。"
+        },
+        {
+          "id": "a-v",
+          "op": "accumulate",
+          "target": "竖边",
+          "start": 0.45,
+          "end": 0.65,
+          "from": "6 条",
+          "to": "每列 1 条 × 4 列，累计 10 条",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "两类边相加才是整张图。"
+        },
+        {
+          "id": "a-deg",
+          "op": "trace",
+          "target": "节点度数",
+          "start": 0.65,
+          "end": 0.9,
+          "from": "所有点未标注",
+          "to": "角 2、靠边的四格 3",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "度数由格子在图中的位置决定，不看面积。"
+        }
+      ],
+      "interaction": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "b-tree",
+      "outlineId": "tree",
+      "question": "三个端子要连成一片，最少几条边？",
+      "newLearning": "树只要连通：A–C 一条、C–D 两条，共 3 条；按点对连要 4 条。",
+      "whyNeeded": "上一幕只把 net 说成一条路径；真实 net 端子多，不建立树的概念就算不对 usage。",
+      "purpose": "mechanism",
+      "narration": {
+        "zh": "两两连 A–C 1 条加 A–D 3 条共 4 条；连成树 A–C 1 条加 C–D 2 条共 3 条。分叉落在空格点叫 Steiner 点；最短树是 NP-hard，工具用近似。",
+        "en": "Pairwise gives four edges; a tree gives three. A branch on an empty grid point is a Steiner point; the shortest tree is NP-hard and tools approximate."
+      },
+      "actions": [
+        {
+          "id": "a-pair",
+          "op": "accumulate",
+          "target": "三端子",
+          "start": 0.2,
+          "end": 0.45,
+          "from": "三个独立端子",
+          "to": "A–C 1 条 + A–D 3 条 = 4 条",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "按点对连是为每一对端子各走一条路，A 到 D 得绕三格。"
+        },
+        {
+          "id": "a-tree",
+          "op": "transform",
+          "target": "三个端子",
+          "start": 0.45,
+          "end": 0.72,
+          "from": "两条点对路径",
+          "to": "A–C 1 条 + C–D 2 条 = 3 条",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "树只要求连通，A 不用再绕到 D，省下的正是那条远路。"
+        },
+        {
+          "id": "a-hard",
+          "op": "derive",
+          "target": "最短树",
+          "start": 0.72,
+          "end": 1.0,
+          "from": "3 条边的树",
+          "to": "NP-hard，只能近似",
+          "modelRef": "authoring/lecture-case.json",
+          "showsWhy": "端子一多，穷举所有连法不可行，工具先长一棵再局部改。"
+        }
+      ],
+      "interaction": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "b-cap",
+      "outlineId": "capacity",
+      "question": "边容量在工程上是什么，usage 到多少才溢出？",
+      "newLearning": "容量是边界上可并排通过的轨道数；溢出等于超出部分，用满不等于溢出。",
+      "whyNeeded": "没有容量，图只能回答能不能走，回答不了够不够走。",
+      "purpose": "evidence",
+      "narration": {
+        "zh": "容量 2；三条 net 同排时中间边 usage 3 溢出 1，两侧 usage 2 溢出 0。",
+        "en": "Capacity two; three nets on one row overflow the middle edge by one, the sides stay legal."
+      },
+      "actions": [
+        {
+          "id": "a-cap",
+          "op": "derive",
+          "target": "边容量",
+          "start": 0.05,
+          "end": 0.25,
+          "from": "无边权的图",
+          "to": "每条边标出 cap = 2",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "容量来自物理：宽 3 的边界扣掉电源、地、间距后能过的轨道数。"
+        },
+        {
+          "id": "a-nets",
+          "op": "accumulate",
+          "target": "底行三条边",
+          "start": 0.25,
+          "end": 0.55,
+          "from": "usage 全为 0",
+          "to": "两侧 2、中间 3",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "同一条边上的 net 数是要逐条加出来的。"
+        },
+        {
+          "id": "a-ov",
+          "op": "derive",
+          "target": "溢出",
+          "start": 0.55,
+          "end": 0.8,
+          "from": "usage 3 与 cap 2",
+          "to": "中间边溢出 1，两侧溢出 0",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "减出来是负数的地方记 0，所以用满的边不进溢出统计。"
+        }
+      ],
+      "interaction": {
+        "type": "none"
+      }
+    },
+    {
+      "id": "b-detour",
+      "outlineId": "detour",
+      "question": "溢出怎么消，代价记在哪个数上？",
+      "newLearning": "改走相邻行：第 0 行 2/3/2 → 1/2/1，总溢出 0；net3 从 3 条边变 5 条。",
+      "whyNeeded": "容量幕只算出溢出，没交代下一步；不补这一步，图建好就断了。",
+      "purpose": "evidence",
+      "narration": {
+        "zh": "net3 让路改走第 1 行；第 0 行 1/2/1，总溢出 0；net3 长度 3→5。拆、换、重算，一轮一轮磨到 0。",
+        "en": "net3 borrows row 1; row 0 becomes 1/2/1 and overflow hits zero, at the price of two extra edges."
+      },
+      "actions": [
+        {
+          "id": "a-move",
+          "op": "move",
+          "target": "net3",
+          "start": 0.1,
+          "end": 0.45,
+          "from": "第 0 行",
+          "to": "第 1 行（5 条边）",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "第 0 行挤，相邻行还有空位；改道是最便宜的一次让路。"
+        },
+        {
+          "id": "a-recount",
+          "op": "derive",
+          "target": "第 0 行 usage",
+          "start": 0.45,
+          "end": 0.7,
+          "from": "2 / 3 / 2",
+          "to": "1 / 2 / 1，总溢出 0",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "少了一条 net，三条边都不超容量。"
+        },
+        {
+          "id": "a-trade",
+          "op": "compare",
+          "target": "net3 长度",
+          "start": 0.7,
+          "end": 1.0,
+          "from": "3 条边",
+          "to": "5 条边（+2）",
+          "modelRef": "authoring/model-check.json",
+          "showsWhy": "溢出换线长：这是布线器每轮都要做的取舍。"
+        }
+      ],
+      "interaction": {
+        "type": "try",
+        "decision": "自己点第 1 行那条路，看总溢出从 1 变 0、长度从 3 变 5",
+        "continueWithoutInput": "不点也能看完，但两条路的溢出与长度差是自己点出来的"
+      }
+    },
+    {
+      "id": "b-handoff",
+      "outlineId": "handoff",
+      "question": "换一张尺寸不同的版图，哪些量要重算？",
+      "newLearning": "格子边长、除数、行列数都变了；同一坐标落点不同，不能沿用旧图。",
+      "whyNeeded": "实验用的是新实例，学生要意识到必须重算而不是复用。",
+      "purpose": "prediction",
+      "narration": {
+        "zh": "换成 12×6、格子 3×3；先问 S(5,4) 落在哪一格。",
+        "en": "A new chip, 12 by 6 with 3 by 3 tiles; where does S at (5, 4) land?"
+      },
+      "actions": [
+        {
+          "id": "a-new",
+          "op": "transform",
+          "target": "画布上的版图",
+          "start": 0.05,
+          "end": 0.45,
+          "from": "12 × 8、格子 3 × 4 的旧图",
+          "to": "12 × 6、格子 3 × 3 的新图",
+          "modelRef": "authoring/lab-case.json",
+          "showsWhy": "尺寸变了，边数和格子数跟着变，不能复用上一张。"
+        },
+        {
+          "id": "a-s",
+          "op": "trace",
+          "target": "单元 S",
+          "start": 0.45,
+          "end": 0.9,
+          "from": "S 在 (5, 4) 未定位",
+          "to": "提出问题：S 落在哪一格（交给实验回答）",
+          "modelRef": "authoring/lab-case.json",
+          "showsWhy": "把判断交给学生，讲解不替他们算完。"
+        }
+      ],
+      "interaction": {
+        "type": "predict",
+        "decision": "S 的纵坐标 4 在格子高 3 时属于第一行还是第二行",
+        "continueWithoutInput": "不答也能继续，实验第一步就是回答这个问题。"
+      }
+    }
+  ],
+  "evidence": {
+    "modelChecks": [
+      "authoring/model-check.json",
+      "authoring/lecture-case.json",
+      "authoring/lab-case.json"
+    ],
+    "browser": [
+      "evidence/browser-session.txt",
+      "evidence/01-play-3s.png",
+      "evidence/02-key-capacity.png",
+      "evidence/02b-checkpoint-wrong.png",
+      "evidence/03-key-overflow.png",
+      "evidence/04-map-rounding.png",
+      "evidence/05-map-same-tile.png",
+      "evidence/06-edges-degree.png",
+      "evidence/07-capacity-nets.png",
+      "evidence/10-lab-initial.png",
+      "evidence/11-lab-mistake-tile.png",
+      "evidence/13-lab-edges.png",
+      "evidence/14-lab-answer-wrong.png",
+      "evidence/15-lab-submitted.png",
+      "evidence/15b-lab-followup.png",
+      "evidence/16-quiz.png",
+      "evidence/17-lab-en.png",
+      "evidence/18-en-checkpoint.png",
+      "evidence/19-mobile-checkpoint.png",
+      "evidence/20-mobile-lab.png",
+      "evidence/21-handoff-question.png",
+      "evidence/v2-tree-sum4.png",
+      "evidence/v2-tree-sum3.png",
+      "evidence/v2-detour-clear.png",
+      "evidence/v2-detour-try.png",
+      "evidence/v2-trial-row0.png",
+      "evidence/v2-trial-row1.png",
+      "evidence/v2-checkpoint.png",
+      "evidence/v2-lab-initial.png",
+      "evidence/v2-lab-direct-bad.png",
+      "evidence/v2-lab-result.png",
+      "evidence/v2-quiz.png",
+      "evidence/v2-en-tree.png",
+      "evidence/v2-390-tree.png",
+      "evidence/v2-report.json"
+    ],
+    "qualityReview": "authoring/quality-review.md",
+    "unverified": {
+      "listening": "本机没有可用的扬声器回放链路，语气、停顿与合成音自然度未做人耳试听；只做了关键段识别回读和时长/字幕对齐。",
+      "touchDevice": "只在桌面 Chrome 与 390 px 模拟视口下操作；真机触屏、iOS/Android 浏览器未测（本课面向电脑网页，优先级低）。",
+      "mobileLegibility": "390 px 下讲解面板与实验刻度字号约 4–7 px，实际不可读；桌面 1120 px 下正常。",
+      "learningEffect": "没有课堂或学生实测，不能证明目标（看懂 GCell 布线图）已达成；检查点与追问能否真的拦住照抄，只有设计推断。",
+      "englishRate": "英语旁白 +0% 的语速对非母语听众是否偏快未评估。",
+      "capacityModel": "cap = 2 是教学取值；真实工具按边界、按层计算，本课只在口播里声明了这一点，未给数据。"
+    }
+  }
+}
