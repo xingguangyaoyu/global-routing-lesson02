@@ -1,0 +1,72 @@
+{
+ "hero_caption": "",
+ "r6-cut.png": {
+  "t": 21.6,
+  "caption": "12 乘 8 的版图，横向每 3 个单位切一刀，得到 4 列；纵向每 4 个单位一刀，得到 2 行，一共 8 个格子。"
+ },
+ "r6-map-rule.png": {
+  "t": 65.2,
+  "caption": "为什么是向下取整？因为第 i 列覆盖的就是 x 从 3i 到 3i 加 3 这一段，取整取的是落在哪一段。拿 A，坐标 1，1 试：它在第 0 列第 0 行。D，坐标 8，5，落在第 2 列第 1 行。"
+ },
+ "r6-edges-deg.png": {
+  "t": 148.4,
+  "caption": "一个格子连着几条边，叫它的度数。四个角各连 2 条；另外四格左右各 1 条，再上下连 1 条，度数 3。"
+ },
+ "r6-tree-2.png": {
+  "t": 173.8,
+  "caption": "用三个端子看：A 在左下，C 在它上面一格，D 在 C 右边两格。三个点要连成一片。"
+ },
+ "r6-tree.png": {
+  "t": 198.2,
+  "caption": "省下的正是 A 到 D 那趟远路。树的要求只有一条：所有端子连通，不要求两两之间都有一条独立的路。"
+ },
+ "r6-cap.png": {
+  "t": 263.5,
+  "caption": "溢出就是 usage 减容量，小于 0 记 0。中间 3 减 2 等于 1，溢出；两边 2 减 2 等于 0，用满了，但不溢出。"
+ },
+ "r6-det.png": {
+  "t": 302.2,
+  "caption": "第 0 行挤，就往上一行走。net3 从第 0 列第 0 行上到第 1 行，横走三段，到第 3 列第 1 行再下来。"
+ },
+ "r6-handoff.png": {
+  "t": 344.5,
+  "caption": "换一张版图：宽 12、高 6，格子改成 3 乘 3。除数变了，行列数变了，同一个坐标会落到别的格子里。"
+ },
+ "trialButtonBefore": {
+  "hidden": false,
+  "text": "点此试一试"
+ },
+ "trialRow1": {
+  "metrics": "总溢出 0 · 长度 5",
+  "capHidden": true
+ },
+ "playEnabled": true,
+ "checkpoint": {
+  "hidden": false,
+  "phase": "thinking",
+  "title": "两边那两条边，也各过了 2 根线。它们的溢出是多少？",
+  "choices": [
+   "0",
+   "1",
+   "2"
+  ],
+  "answer": ""
+ },
+ "checkpointAfter": "对。2 减 2 得 0，用满了，但没溢出。",
+ "afterContinue": {
+  "qHidden": true,
+  "time": "283.162"
+ },
+ "enCaption": "Take three terminals: A at the bottom left, C one tile above it, D two tiles to the right of C. Three points have to end up connected.",
+ "enTitle": "Global Routing Lesson 02 · The GCell Routing Graph",
+ "quizCount": 7,
+ "mobile": {
+  "overflow": 0
+ },
+ "enLab": {
+  "now": "Now: click a tile on the drawing to place S (5, 4).",
+  "overflowX": 0
+ },
+ "errs": [],
+ "bad": []
+}

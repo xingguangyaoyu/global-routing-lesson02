@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <title>Global Routing 第 2 课 · GCell 布线图</title>
-<link rel="stylesheet" href="css/player.css?v=5">
+<link rel="stylesheet" href="css/player.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">跳到正文</a>
@@ -43,8 +43,11 @@
     <div class="wrap">
       <div id="lesson-player" class="player" aria-label="互动讲解">
         <div class="stage-wrap">
-          <button id="stage-action" hidden></button>
-          <svg id="stage" viewBox="0 0 960 540" role="group" aria-label="GCell 布线图讲解"></svg>
+          <div class="stage-frame">
+            <button id="stage-action" hidden></button>
+            <svg id="stage" viewBox="0 0 960 640" role="group" aria-label="GCell 布线图讲解"></svg>
+            <p id="caption" class="caption"></p>
+          </div>
           <div id="question" class="question" hidden>
             <p class="ckpt" id="ckpt-label"></p>
             <h2 id="question-title"></h2>
@@ -58,8 +61,6 @@
             <button id="return">回到讲解</button>
           </div>
         </div>
-        <p id="caption" class="caption"></p>
-        <p id="stage-note" class="stage-note"></p>
         <div class="controls">
           <button id="play" aria-label="播放讲解" disabled>准备中</button>
           <input id="seek" type="range" min="0" max="0" step=".01" value="0" aria-label="讲解进度">
@@ -83,6 +84,6 @@
   <footer class="wrap"><p class="muted" id="page-colophon"></p></footer>
 </main>
 
-<script type="module" src="js/main.mjs?v=5"></script>
+<script type="module" src="js/main.mjs?v=7"></script>
 </body>
 </html>

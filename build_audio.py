@@ -180,7 +180,10 @@ def build(spec: dict, langs: list[str], ui: dict):
             for u in utts:
                 lo, hi = offset, offset + len(clean(u["speechText"]))
                 start, end = span_of(stream, words, lo, hi)
-                captions.append({"start": start, "end": end, "text": u["displayText"],
+                # The caption is the sentence spoken: displayText used to be a
+                # condensed rewrite, which made the strip say something else
+                # than the voice. Formulas belong in the picture, not here.
+                captions.append({"start": start, "end": end, "text": u["speechText"],
                                  "sourceKey": scene["key"], "utteranceId": u["id"]})
                 utt_out.append({"id": u["id"], "start": start, "end": end})
                 offset = hi

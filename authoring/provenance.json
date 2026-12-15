@@ -6,11 +6,11 @@
   "rate": "+0%",
   "readingDictVersion": "reading-rules-2026-12-12.1",
   "captionMode": "utterance-sentence-real",
-  "scenes": "62148ccc039bde1969d4fda8ae80a1306569fde3f3e379e644f2de4532285ec7",
-  "script": "ca693cdc8975a9d3367e5bac9a8bbbf14c19688446cb467196291fd6ee964105",
+  "scenes": "359822f943e759a1cc502177ca7c046cac0eb2b2192802fc0700e18b814ce28e",
+  "script": "a98ec5b784e67a0ab9cf79d96f9b0afcfa563a000031aa63f4ae8cbaf952e243",
   "media": {
-    "zh": "e92cc5bdf3ff3d963eec86e35b8ac0898cba307e81dcb862bf2d5d1242e5d036",
-    "en": "911f2884b382fa1e7ec595488a269461fa2e5a41c6d6809bcf05b1d092619c18"
+    "zh": "0ecdaa225126bdad3df03809f23683f397678fc92ff76c18fd5f95cbf2413331",
+    "en": "a575bb80499dda3c82130983a73bebdd768039fb2526d64bfe4378dc5df04eb3"
   },
   "lead": 0.22,
   "tail": 0.45

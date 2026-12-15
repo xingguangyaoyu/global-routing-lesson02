@@ -1,10 +1,17 @@
 // Independent lab for global-routing-lesson02.
-// Instance: chip 12 × 6, GCell 3 × 3 → 4 columns × 2 rows (autor: authoring/lab-case.json)
-// Stage 1: place five cells (coordinate → floor → tile).
-// Stage 2: click the edges the new net N3 (P→T) crosses.
-// Stage 3: decide the total overflow of the three row-0 edges.
-// The answer here is 0, not the 1 shown in the lecture: the two side edges are
-// merely full, and the middle edge carries only the new net.
+// Instance: chip 12 × 6, GCell 3 × 3 → 4 columns × 2 rows (author: authoring/lab-case.json)
+// Step 1: place five cells (coordinate → floor → tile).
+// Step 2: click the three row-0 edges N3 (P→T) crosses.
+// Step 3: pick a route for N4 (Q→T): direct overflows, detour via row 1 is clean.
+//
+// Interaction contract (round 6):
+// - Only the current step is active; later steps stay locked until the earlier
+//   one is finished, and a "now" bar above the drawing says what to click.
+// - Every click on the drawing gets a response: valid targets act, wrong edges
+//   explain why, blank canvas nudges toward what is clickable.
+// - Step 3 routes A/B are clickable on the drawing as well as in the side cards.
+// - Usage badges on row 0 update as N3 edges are selected and preview the
+//   chosen N4 route; overflow (usage > cap) turns crimson immediately.
 
 import { STRINGS } from "./i18n.mjs";
 
@@ -27,10 +34,6 @@ const GIVEN = [
   { id: "N2", a: "R", b: "T" },
 ];
 const NEW_NET = { id: "N3", a: "P", b: "T" };
-// Step 3 adds a fourth net, Q→T. Q and T both sit on row 0, so a direct route
-// pushes the last edge to 3 nets; a one-row detour costs two extra edges and
-// brings overflow back to zero. This is the film's chapter 6 decision, on a
-// different net and a different row count, not a re-run of the overflow sum.
 const N4 = { id: "N4", a: "Q", b: "T" };
 const ROUTE_PTS = {
   direct: [[1, 0], [2, 0], [3, 0]],
@@ -98,6 +101,15 @@ function routeEdges(key) {
   return out;
 }
 
+/** Row-0 usage triple once N3 and (optionally) N4 route `key` are in. */
+function rowUsagesWith(key) {
+  const adds = key ? routeEdges(key) : [];
+  return rowEdges().map(([a, b]) => {
+    const ek = ekey(gk(a), gk(b));
+    return usageBefore(ek) + (EXPECTED.includes(ek) ? 1 : 0) + (adds.includes(ek) ? 1 : 0);
+  });
+}
+
 let host = null;
 let lang = "zh";
 let S = null;
@@ -109,13 +121,12 @@ function freshState() {
     order: CELLS.map((c) => c.id),
     cursor: 0,
     selected: new Set(),
-    answer: null,
-    route: null,        // "direct" | "detour": N4's candidate route
+    route: null,         // "direct" | "detour"
     result: null,
-    flash: null,         // {kind:'bad'|'good', text}
+    flash: null,         // {kind:'bad'|'good', tile?}
     msg: "",             // feedback under the steps
+    nudge: false,        // clicked blank canvas: glow the clickable lines
     follow: false,       // transfer follow-up revealed?
-    svgText: "",
   };
 }
 
@@ -145,7 +156,10 @@ function edgeList() {
 function renderSvg() {
   const L = str;
   const done = S.cursor >= S.order.length;
+  const step2Done = S.selected.size === 3;
   const cur = done ? null : currentCell();
+  const preview = done && step2Done && S.route && !S.result ? rowUsagesWith(S.route) : null;
+
   let out = `<rect x="${sx(0)}" y="${sy(CHIP_H)}" width="${CHIP_W * SC}" height="${CHIP_H * SC}" fill="#fff" stroke="${INK}" stroke-width="2"/>`;
   out += tileSvg();
 
@@ -179,62 +193,100 @@ function renderSvg() {
   for (const [a, b] of edgeList()) {
     const ek = ekey(gk(a), gk(b));
     const sel = S.selected.has(ek);
-    const usedB = usageBefore(ek);
     if (sel) {
       out += `<line x1="${cx(a.i)}" y1="${cy(a.j)}" x2="${cx(b.i)}" y2="${cy(b.j)}" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>`;
     }
     out += `<line x1="${cx(a.i)}" y1="${cy(a.j)}" x2="${cx(b.i)}" y2="${cy(b.j)}" stroke="${sel ? AMBER : EDGE}" stroke-width="${sel ? 5 : 3}" stroke-linecap="round" opacity="${sel ? 1 : 0.5}"/>`;
-    if (done && !S.result && usedB > 0) {
-      const mx = (cx(a.i) + cx(b.i)) / 2, my = (cy(a.j) + cy(b.j)) / 2;
-      out += `<circle cx="${mx}" cy="${my - 18}" r="10" fill="#fff" stroke="#1d4ed8" stroke-width="1.6"/>
-        <text x="${mx}" y="${my - 14}" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="middle">${usedB}</text>`;
+  }
+
+  // nudge: clicked empty canvas in step 2 — halo every graph edge so it reads
+  // as "these lines are the clickable objects"
+  if (S.nudge && done && !step2Done && !S.result) {
+    for (const [a, b] of edgeList()) {
+      out += `<line x1="${cx(a.i)}" y1="${cy(a.j)}" x2="${cx(b.i)}" y2="${cy(b.j)}" stroke="${AMBER}" stroke-width="10" stroke-linecap="round" opacity="0.16" pointer-events="none"/>`;
     }
-    if (sel && !S.result) {
+  }
+
+  // usage badges: count N1/N2 plus whichever N3 edges are selected; once an N4
+  // route is picked, row 0 previews the resulting usage triple.
+  if (done && !S.result) {
+    for (const [a, b] of edgeList()) {
+      const ek = ekey(gk(a), gk(b));
+      const sel = S.selected.has(ek);
+      const usedB = usageBefore(ek);
+      const rowIdx = a.j === 0 && b.j === 0 ? Math.min(a.i, b.i) : -1;
+      let u = usedB + (sel ? 1 : 0);
+      if (preview && rowIdx >= 0) u = preview[rowIdx];
+      if (u <= 0) continue;
+      const over = !!preview && u > CAP;
       const mx = (cx(a.i) + cx(b.i)) / 2, my = (cy(a.j) + cy(b.j)) / 2;
-      out += `<text x="${mx}" y="${my + 20}" font-size="12" font-weight="700" fill="${AMBER}" text-anchor="middle">+1</text>`;
+      const col = over ? RED : sel ? AMBER : "#1d4ed8";
+      out += `<g pointer-events="none"><circle cx="${mx}" cy="${my - 18}" r="10" fill="#fff" stroke="${col}" stroke-width="1.6"/>
+        <text x="${mx}" y="${my - 14}" font-size="12" font-weight="700" fill="${col}" text-anchor="middle">${u}</text></g>`;
+      if (over) {
+        out += `<text x="${mx}" y="${my + 30}" font-size="12" font-weight="700" fill="${RED}" text-anchor="middle" pointer-events="none">ov ${u - CAP}</text>`;
+      }
     }
   }
 
   // graph nodes at tile centres
   for (let i = 0; i < NX; i++) for (let j = 0; j < NY; j++) {
-    out += `<circle cx="${cx(i)}" cy="${cy(j)}" r="5" fill="#fff" stroke="${EDGE}" stroke-width="1.8"/>`;
+    out += `<circle cx="${cx(i)}" cy="${cy(j)}" r="5" fill="#fff" stroke="${EDGE}" stroke-width="1.8" pointer-events="none"/>`;
   }
 
-  // Step 3: two candidate routes for N4, faint until one is chosen. Direct sits
-  // a little lower so it does not hide under N3 on row 0.
-  if (done && !S.result) {
-    for (const key of ["direct", "detour"]) {
+  // Step 3: two candidate routes for N4, shown only after the three N3 edges
+  // are in. Both the line and its pill are clickable.
+  if (done && step2Done && !S.result) {
+    const routes = ["direct", "detour"];
+    for (const key of routes) {
       const sel = S.route === key;
-      const col = sel ? (key === "detour" ? TEAL : AMBER) : "#94a3b8";
+      const col = sel ? (key === "detour" ? TEAL : AMBER) : "#64748b";
       const dy = key === "direct" ? 12 : 0;
       const pts = routePoints(key, dy);
-      out += `<polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="${sel ? 11 : 7}" stroke-linejoin="round" stroke-linecap="round" opacity="0.82"/>`;
-      out += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${sel ? 5 : 2.8}" stroke-dasharray="${sel ? "none" : "8 6"}" stroke-linejoin="round" stroke-linecap="round"/>`;
-      const mid = ROUTE_PTS[key][Math.floor(ROUTE_PTS[key].length / 2)];
-      out += `<text x="${cx(mid[0]) + 12}" y="${cy(mid[1]) + dy - 9}" font-size="12.5" font-weight="700" fill="${col}">${key === "direct" ? "A" : "B"}</text>`;
+      if (S.nudge) {
+        out += `<polyline points="${pts}" fill="none" stroke="${AMBER}" stroke-width="22" stroke-linejoin="round" stroke-linecap="round" opacity="0.14" pointer-events="none"/>`;
+      }
+      out += `<polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="${sel ? 11 : 8}" stroke-linejoin="round" stroke-linecap="round" opacity="0.85" pointer-events="none"/>`;
+      out += `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${sel ? 5 : 3}" stroke-dasharray="${sel ? "none" : "8 6"}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`;
+    }
+    for (const key of routes) {
+      const sel = S.route === key;
+      const col = sel ? (key === "detour" ? TEAL : AMBER) : "#475569";
+      const dy = key === "direct" ? 12 : 0;
+      const pts = routePoints(key, dy);
+      // wider invisible hit line along the whole route
+      out += `<polyline class="route-hit" data-route="${key}" points="${pts}" fill="none" stroke="#000" stroke-opacity="0.001" stroke-width="26" stroke-linejoin="round" stroke-linecap="round" style="cursor:pointer" aria-label="${key === "direct" ? L.routeCardDirect : L.routeCardDetour}"/>`;
+      // pill label at the middle of the route
+      // A sits below the route, left of cell R's label so it never covers it.
+      const px = key === "direct" ? (cx(1) + cx(2)) / 2 : cx(2);
+      const py = key === "direct" ? cy(0) + 52 : cy(1) - 20;
+      const w = 80, h = 22;
+      out += `<g class="route-pill" data-route="${key}" role="button" tabindex="0" style="cursor:pointer" aria-label="${key === "direct" ? L.routeCardDirect : L.routeCardDetour}">
+        <rect class="pill-bg" x="${px - w / 2}" y="${py - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${sel ? col : "#ffffff"}" stroke="${sel ? col : "#64748b"}" stroke-width="1.4"/>
+        <text x="${px}" y="${py + 4}" font-size="12" font-weight="700" fill="${sel ? "#ffffff" : "#334155"}" text-anchor="middle" style="stroke:none">${key === "direct" ? L.pillDirect : L.pillDetour}</text></g>`;
     }
   }
 
-  // after submit: final usage + overflow per row edge
+  // after submit: final usage + overflow per row edge and committed N4 route
   if (S.result) {
     for (const [a, b] of rowEdges()) {
       const ek = ekey(gk(a), gk(b));
       const before = usageBefore(ek);
-      const added = EXPECTED.includes(ek) ? 1 : 0;
-      const u = before + added;
+      const add3 = EXPECTED.includes(ek) ? 1 : 0;
+      const add4 = S.result.add4 && S.result.add4.includes(ek) ? 1 : 0;
+      const u = before + add3 + add4;
       const ov = Math.max(0, u - CAP);
       const mx = (cx(a.i) + cx(b.i)) / 2, my = cy(a.j);
       out += `<line x1="${cx(a.i)}" y1="${my}" x2="${cx(b.i)}" y2="${my}" stroke="${ov > 0 ? RED : TEAL}" stroke-width="6" stroke-linecap="round" opacity="0.9"/>`;
       out += `<circle cx="${mx}" cy="${my - 26}" r="13" fill="#fff" stroke="${ov > 0 ? RED : TEAL}" stroke-width="2"/>
         <text x="${mx}" y="${my - 21}" font-size="13" font-weight="700" fill="${ov > 0 ? RED : TEAL}" text-anchor="middle">${u}</text>`;
-      out += `<text x="${mx}" y="${my + 24}" font-size="12" fill="${ov > 0 ? RED : MUTED}" text-anchor="middle">${ov > 0 ? "ov 1" : "ov 0"}</text>`;
+      out += `<text x="${mx}" y="${my + 26}" font-size="12" fill="${ov > 0 ? RED : MUTED}" text-anchor="middle">${ov > 0 ? `ov ${ov}` : "ov 0"}</text>`;
     }
-    // N4 as committed: the detour is now a real route, not a candidate.
     if (S.result.route) {
       const pts = routePoints(S.result.route, 0);
       out += `<polyline points="${pts}" fill="none" stroke="#ffffff" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>`;
       out += `<polyline points="${pts}" fill="none" stroke="${TEAL}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-      out += `<text x="${cx(2)}" y="${cy(1) - 14}" font-size="12" font-weight="700" fill="${TEAL}" text-anchor="middle">N4</text>`;
+      out += `<text x="${cx(2)}" y="${cy(1) - 16}" font-size="12" font-weight="700" fill="${TEAL}" text-anchor="middle">N4</text>`;
     }
   }
 
@@ -244,16 +296,16 @@ function renderSvg() {
     if (!p) continue;
     out += `<circle cx="${sx(c.x)}" cy="${sy(c.y)}" r="7" fill="${INK}"/>
       <text x="${sx(c.x) + 11}" y="${sy(c.y) + 5}" font-size="15" font-weight="700" fill="${INK}">${c.id}</text>`;
-    if (!done) continue;
   }
 
   // the cell waiting to be placed: pulsing ring at its real coordinate
   if (cur) {
-    out += `<circle cx="${sx(cur.x)}" cy="${sy(cur.y)}" r="11" fill="none" stroke="${AMBER}" stroke-width="2.4" stroke-dasharray="4 4"/>`;
-    out += `<text x="${sx(cur.x) + 20}" y="${sy(cur.y) + 5}" font-size="14" font-weight="700" fill="${AMBER}">${cur.id} (${cur.x}, ${cur.y})</text>`;
+    out += `<circle cx="${sx(cur.x)}" cy="${sy(cur.y)}" r="11" fill="none" stroke="${AMBER}" stroke-width="2.4" stroke-dasharray="4 4"/>
+      <text x="${sx(cur.x) + 20}" y="${sy(cur.y) + 5}" font-size="14" font-weight="700" fill="${AMBER}">${cur.id} (${cur.x}, ${cur.y})</text>`;
   }
 
-  // hit targets: tiles while placing, edges afterwards
+  // hit targets: tiles while placing, edges after the cells are in, routes once
+  // the N3 edges are selected. Hit layers are drawn last so they sit on top.
   if (!done) {
     for (let i = 0; i < NX; i++) {
       for (let j = 0; j < NY; j++) {
@@ -261,26 +313,45 @@ function renderSvg() {
         out += `<rect data-tile="${i},${j}" role="button" tabindex="0" aria-label="tile ${i},${j}" x="${sx(i * CW)}" y="${sy((j + 1) * CH)}" width="${CW * SC}" height="${CH * SC}" fill="${bad ? RED : "#000"}" fill-opacity="${bad ? 0.18 : 0.001}" stroke="${bad ? RED : "none"}" stroke-width="2" class="${bad ? "flash" : ""}" style="cursor:pointer"/>`;
       }
     }
-  } else if (!S.result) {
+  } else if (!S.result && !step2Done) {
     for (const [a, b] of edgeList()) {
       const ek = ekey(gk(a), gk(b));
       const vertical = a.i === b.i;
-      out += `<line data-edge="${ek}" data-kind="${vertical ? "v" : "h"}" role="button" tabindex="0" aria-label="edge ${a.i},${a.j}-${b.i},${b.j}" x1="${cx(a.i)}" y1="${cy(a.j)}" x2="${cx(b.i)}" y2="${cy(b.j)}" stroke="#000" stroke-opacity="0.001" stroke-width="${vertical ? 14 : 22}" stroke-linecap="round" style="cursor:pointer"/>`;
+      out += `<line data-edge="${ek}" data-kind="${vertical ? "v" : "h"}" role="button" tabindex="0" aria-label="edge ${a.i},${a.j}-${b.i},${b.j}" x1="${cx(a.i)}" y1="${cy(a.j)}" x2="${cx(b.i)}" y2="${cy(b.j)}" stroke="#000" stroke-opacity="0.001" stroke-width="${vertical ? 20 : 36}" stroke-linecap="round" style="cursor:pointer"/>`;
     }
   }
 
   return out;
 }
 
-function stepBlock(title, body, done) {
-  return `<div class="lab-step ${done ? "is-done" : ""}"><h3>${title}</h3>${body}</div>`;
+function stepBlock(title, body, state, badge) {
+  return `<div class="lab-step is-${state}">
+    <div class="lab-step-head"><h3>${title}</h3><span class="step-badge">${badge}</span></div>
+    ${body}</div>`;
 }
 
 function render() {
   if (!host) return;
   const L = str;
   const done = S.cursor >= S.order.length;
+  const step2Done = S.selected.size === 3;
+  const step3Done = !!S.route;
   const cur = done ? null : currentCell();
+
+  const step1State = done ? "done" : "current";
+  const step2State = !done ? "locked" : step2Done ? "done" : "current";
+  const step3State = !done || !step2Done ? "locked" : S.result ? "done" : "current";
+  const badge = (state) => (state === "done" ? `✓ ${L.statusDone}` : state === "current" ? L.statusNow : L.statusLocked);
+
+  const nowText = S.result
+    ? L.nowDone
+    : cur
+      ? L.nowStep1.replace("{id}", cur.id).replace("{x}", String(cur.x)).replace("{y}", String(cur.y))
+      : !step2Done
+        ? L.nowStep2.replace("{n}", String(S.selected.size))
+        : !step3Done
+          ? L.nowStep3
+          : L.nowReady;
 
   const unitChips = CELLS.map((c) => {
     const placedOk = !!S.placed[c.id];
@@ -289,22 +360,32 @@ function render() {
       <small>(${c.x}, ${c.y})</small></span>`;
   }).join("");
 
-  const step1 = done
+  const step1Body = `${`<p class="chips">${unitChips}</p>`}${done
     ? `<p class="muted">${L.step1Idle}</p>`
-    : `<p class="muted">${L.step1Hint} <strong>${cur.id} (${cur.x}, ${cur.y})</strong> — ${L.tileClickHint.replace("{id}", cur.id)}</p>`;
+    : `<p class="muted"><strong>${cur.id} (${cur.x}, ${cur.y})</strong> — ${L.tileClickHint.replace("{id}", cur.id)}</p>`}<p class="count">${L.placedCount.replace("{n}", Object.keys(S.placed).length)}</p>`;
 
-  const step2 = !done
-    ? `<p class="muted">${L.step2Locked}</p>`
-    : `<p class="muted">${L.step2Hint}</p><p class="mono">N3: P${S.placed.P ? "" : "?"} (0,0) → T (3,0)</p>`;
+  let step2Body;
+  if (!done) step2Body = `<p class="muted">${L.step2Locked}</p>`;
+  else step2Body = `<p class="muted">${L.step2Hint}</p><p class="mono">${L.step2Line}</p><p class="count">${L.edgesSelected.replace("{n}", String(S.selected.size))}</p>`;
 
-  const routeRadios = ["direct", "detour"]
-    .map(
-      (key) => `<label class="radio"><input type="radio" name="route" value="${key}" ${S.route === key ? "checked" : ""} ${done ? "" : "disabled"}> ${key === "direct" ? L.routeDirect : L.routeDetour}</label>`
-    )
+  const routeCards = ["direct", "detour"]
+    .map((key) => {
+      const sel = S.route === key;
+      const title = key === "direct" ? L.routeCardDirect : L.routeCardDetour;
+      const sub = key === "direct" ? L.routeCardDirectSub : L.routeCardDetourSub;
+      return `<button type="button" class="route-card" data-route="${key}" aria-pressed="${sel}"><strong>${title}</strong><small>${sub}</small></button>`;
+    })
     .join("");
   const routeNote = S.route
-    ? S.route === "detour" ? L.routePickDetour : L.routePickDirect
+    ? S.route === "direct"
+      ? L.routePickDirect.replace("{row}", rowUsagesWith("direct").join(" / "))
+      : L.routePickDetour.replace("{row}", rowUsagesWith("detour").join(" / "))
     : L.routeHint;
+
+  let step3Body;
+  if (!done || !step2Done) step3Body = `<p class="muted">${L.step3Locked}</p>`;
+  else if (S.result) step3Body = `<p class="muted">${L.step3DoneNote}</p>`;
+  else step3Body = `<p class="muted">${L.step3Hint}</p><div class="route-cards">${routeCards}</div><p class="route-note">${routeNote}</p>`;
 
   const result = S.result
     ? `<div class="lab-result ${S.result.ok ? "ok" : "bad"}">
@@ -339,6 +420,7 @@ function render() {
     <p class="lab-intro">${L.intro}</p>
     <div class="lab-wrap">
       <div class="lab-stage">
+        <p id="lab-now" class="lab-now ${S.result ? "done" : ""}" role="status">${nowText}</p>
         <svg id="lab-svg" viewBox="0 0 700 360" role="group" aria-label="lab chip">${renderSvg()}</svg>
         <p class="legend"><span class="k tile"></span>${L.legendTile}
           <span class="k unit"></span>${L.legendUnit}
@@ -346,23 +428,19 @@ function render() {
           <span class="k sel"></span>${L.legendEdge}</p>
       </div>
       <div class="lab-side">
-        ${stepBlock(L.step1, `<p class="chips">${unitChips}</p>${step1}<p class="count">${L.placedCount.replace("{n}", Object.keys(S.placed).length)}</p>`, done)}
-        ${stepBlock(L.step2, `${step2}<p class="count">${L.edgesSelected.replace("{n}", S.selected.size)}</p>`, done)}
-        ${stepBlock(L.step3, `<p class="muted">${L.step3Hint}</p><div class="radios">${routeRadios}</div><p class="count">${routeNote}</p>`, !!S.result)}
-        <div class="lab-actions">
-          <button id="lab-submit" ${done ? "" : "disabled"}>${L.submit}</button>
+        ${stepBlock(L.step1, step1Body, step1State, badge(step1State))}
+        ${stepBlock(L.step2, step2Body, step2State, badge(step2State))}
+        ${stepBlock(L.step3, step3Body, step3State, badge(step3State))}
+        ${S.result ? "" : `<div class="lab-actions">
+          <button id="lab-submit">${L.submit}</button>
           <button id="lab-reset" class="ghost">${L.reset}</button>
-        </div>
+        </div>`}
         <p id="lab-msg" class="lab-msg ${S.flash ? S.flash.kind : ""}" role="status">${S.msg || ""}</p>
         ${result}
       </div>
     </div>`;
 
   bind();
-}
-
-function pct(n) {
-  return n;
 }
 
 function bind() {
@@ -375,15 +453,26 @@ function bind() {
         return;
       }
       const edge = ev.target.closest?.("[data-edge]");
-      if (edge) toggleEdge(edge.getAttribute("data-edge"), edge.getAttribute("data-kind"));
+      if (edge) {
+        toggleEdge(edge.getAttribute("data-edge"), edge.getAttribute("data-kind"));
+        return;
+      }
+      const route = ev.target.closest?.("[data-route]");
+      if (route) {
+        pickRoute(route.getAttribute("data-route"));
+        return;
+      }
+      // blank canvas: never silent
+      nudge();
     });
     svg.addEventListener("keydown", (ev) => {
       if (ev.key !== "Enter" && ev.key !== " ") return;
-      const el = ev.target.closest?.("[data-tile], [data-edge]");
+      const el = ev.target.closest?.("[data-tile], [data-edge], [data-route]");
       if (!el) return;
       ev.preventDefault();
       if (el.hasAttribute("data-tile")) place(el.getAttribute("data-tile"));
-      else toggleEdge(el.getAttribute("data-edge"), el.getAttribute("data-kind"));
+      else if (el.hasAttribute("data-edge")) toggleEdge(el.getAttribute("data-edge"), el.getAttribute("data-kind"));
+      else pickRoute(el.getAttribute("data-route"));
     });
   }
   const submit = host.querySelector("#lab-submit");
@@ -403,16 +492,33 @@ function bind() {
     S = freshState();
     render();
   };
-  for (const r of host.querySelectorAll('input[name="route"]')) {
-    r.onchange = () => {
-      S.route = r.value;
-      render();
-    };
+  for (const b of host.querySelectorAll(".route-card")) {
+    b.onclick = () => pickRoute(b.getAttribute("data-route"));
   }
 }
 
 function fmt(template, vars) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+}
+
+function nudge() {
+  if (S.result) return;
+  const done = S.cursor >= S.order.length;
+  S.flash = null;
+  if (!done) {
+    S.msg = str.emptyClickTiles;
+    S.nudge = false;
+  } else if (S.selected.size < 3) {
+    S.msg = str.emptyClickEdges;
+    S.nudge = true;
+  } else if (!S.route) {
+    S.msg = str.emptyClickRoute;
+    S.nudge = true;
+  } else {
+    S.msg = str.nowReady;
+    S.nudge = false;
+  }
+  render();
 }
 
 function place(tileKey) {
@@ -422,11 +528,12 @@ function place(tileKey) {
   const [ci, cj] = tileKey.split(",").map(Number);
   const want = gcell(cur.x, cur.y);
   const vars = { id: cur.id, x: cur.x, y: cur.y, i: want.i, j: want.j, ci, cj };
+  S.nudge = false;
   if (ci === want.i && cj === want.j) {
     S.placed[cur.id] = { i: want.i, j: want.j };
     S.cursor++;
     S.flash = null;
-    S.msg = fmt(str.placedOk, vars);
+    S.msg = S.cursor >= S.order.length ? str.allPlaced : fmt(str.placedOk, vars);
   } else {
     S.flash = { kind: "bad", tile: tileKey };
     S.msg =
@@ -441,18 +548,33 @@ function place(tileKey) {
 
 function toggleEdge(ek, kind) {
   if (S.result) return;
-  if (kind === "v") {
-    const [a] = ek.split("|");
-    const j = Number(a.split(",")[1]);
-    S.msg = str.edgeNonRow.replace("{j}", Math.max(j, 1 - j));
+  S.nudge = false;
+  if (!EXPECTED.includes(ek)) {
+    if (kind === "v") {
+      S.msg = str.edgeVertical;
+    } else {
+      const [a] = ek.split("|");
+      const row = Number(a.split(",")[1]);
+      S.msg = str.edgeOtherRow.replace("{j}", String(row));
+    }
     S.flash = { kind: "bad" };
     render();
     return;
   }
   if (S.selected.has(ek)) S.selected.delete(ek);
   else S.selected.add(ek);
+  if (S.selected.size < 3) S.route = null;
   S.flash = null;
-  S.msg = str.edgeToggled.replace("{n}", String(S.selected.size));
+  S.msg = S.selected.size === 3 ? str.step2DoneMsg : str.edgeToggled.replace("{n}", String(S.selected.size));
+  render();
+}
+
+function pickRoute(key) {
+  if (S.result || S.selected.size < 3) return;
+  S.route = key;
+  S.nudge = false;
+  S.flash = null;
+  S.msg = str.routePickedMsg;
   render();
 }
 
@@ -465,14 +587,14 @@ function submitLab() {
     render();
     return;
   }
-  if (!S.selected.size) {
-    S.msg = L.needMore.replace("{what}", L.needEdges);
+  if (S.selected.size < 3) {
+    S.msg = L.needEdges.replace("{n}", String(S.selected.size));
     S.flash = { kind: "bad" };
     render();
     return;
   }
   if (!S.route) {
-    S.msg = L.needMore.replace("{what}", L.needRoute);
+    S.msg = L.needRoute;
     S.flash = { kind: "bad" };
     render();
     return;
@@ -481,7 +603,6 @@ function submitLab() {
   const sel = [...S.selected];
   const missing = EXPECTED.filter((e) => !sel.includes(e));
   const extra = sel.filter((e) => !EXPECTED.includes(e));
-
   if (missing.length || extra.length) {
     let msg = "";
     if (missing.length) msg += L.edgeSetMissing.replace("{list}", missing.map(edgeLabel).join("、"));
@@ -499,12 +620,9 @@ function submitLab() {
     return;
   }
 
-  const sum = rowEdges().reduce((acc, [a, b]) => {
-    const ek = ekey(gk(a), gk(b));
-    const u = usageBefore(ek) + (EXPECTED.includes(ek) ? 1 : 0);
-    return acc + Math.max(0, u - CAP);
-  }, 0);
-  S.result = { ok: true, sum, route: "detour", add4: [] };
+  const usages = rowUsagesWith("detour");
+  const sum = usages.reduce((acc, u) => acc + Math.max(0, u - CAP), 0);
+  S.result = { ok: true, sum, route: "detour", add4: routeEdges("detour") };
   S.msg = L.resultOkMsg.replace("{sum}", String(sum));
   S.flash = { kind: "good" };
   render();

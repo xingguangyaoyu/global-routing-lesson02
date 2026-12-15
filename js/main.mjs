@@ -50,7 +50,7 @@ function applyPage(l) {
 async function boot() {
   let data;
   try {
-    data = (await import(`./data-${lang}.mjs?v=5`)).default;
+    data = (await import(`./data-${lang}.mjs?v=7`)).default;
   } catch (err) {
     document.getElementById("play").textContent = "音频数据未找到";
     return;

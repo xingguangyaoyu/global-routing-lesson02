@@ -58,6 +58,7 @@ const LABELS = {
     newGrid: "格子 3 × 3 → 4 列 × 2 行",
     ask: "S (5, 4) 落在哪一格？",
     treePair: ["A–C：1 条", "A–D：3 条"],
+    treePath: "两个端子 → 一条路径",
     treeSum4: "1 + 3 = 4 条",
     treeGrow: "换连法：A–C，C–D",
     treeSum3: "1 + 2 = 3 条",
@@ -114,6 +115,7 @@ const LABELS = {
     newGrid: "tiles 3 × 3 → 4 columns × 2 rows",
     ask: "which tile holds S (5, 4)?",
     treePair: ["A–C: 1 edge", "A–D: 3 edges"],
+    treePath: "two terminals → one path",
     treeSum4: "1 + 3 = 4 edges",
     treeGrow: "regrow: A–C, C–D",
     treeSum3: "1 + 2 = 3 edges",
@@ -143,27 +145,6 @@ const LABELS = {
   },
 };
 
-const NOTE = {
-  zh: {
-    cut: "先看整块版图，再看每一刀切出多少列、多少行。",
-    map: "每算完一个单元，格子编号就写进右边；重点看压线的 F。",
-    edges: "横边一条条出现，再出竖边；数完看每个格子的度数。",
-    tree: "先数两两连要几条边，再跟着树一条边一条边看它长出来。",
-    capacity: "三条 net 依次压到同一行，注意溢出只出现在 usage 超过 2 的那条边。",
-    detour: "net3 从第 0 行挪到第 1 行，溢出和长度同时变，盯住这两个数。",
-    handoff: "尺寸和格子都换了，S 的落点要重算，不沿用上一张图。",
-  },
-  en: {
-    cut: "Watch the whole floorplan first, then how many columns and rows each cut gives.",
-    map: "Each cell writes its tile index into the panel; watch F on the boundary.",
-    edges: "Horizontal edges appear one by one, then vertical ones; then read each degree.",
-    tree: "Count the pairwise edges first, then follow the tree as it grows edge by edge.",
-    capacity: "Three nets land on one row; overflow appears only where usage passes two.",
-    detour: "net3 moves from row 0 to row 1; watch overflow and length move together.",
-    handoff: "Both the chip and the tile size changed, so S must be re-derived.",
-  },
-};
-
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const ease = (t) => t * t * (3 - 2 * t);
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -178,6 +159,16 @@ function cueMap(scene) {
   const m = {};
   for (const c of scene.cues || []) m[c.action] = c.at;
   return m;
+}
+
+/** End of the sentence that owns a cue. Animations timed to this span the whole
+ *  line instead of finishing in the first half second and leaving the frame
+ *  still while the voice is still explaining. */
+function cueEnd(scene, action) {
+  const c = (scene.cues || []).find((x) => x.action === action);
+  if (!c) return null;
+  const u = (scene.utterances || []).find((x) => x.id === c.utterance);
+  return u ? u.end : null;
 }
 
 /** deterministic pseudo-random for the "millions of shapes" texture */
@@ -316,6 +307,23 @@ function badge(x, y, text, color, r = 12) {
     <text x="${r2(x)}" y="${r2(y) + 4.5}" font-size="12.5" font-weight="700" fill="${color}" text-anchor="middle" style="stroke:none">${esc(text)}</text>`;
 }
 
+/** A finished route that keeps moving: dashes travel along the polyline so the
+ *  wire still reads as a connection carrying something, not a frozen stroke. */
+function flowLine(g, pts, color, width, time, opts = {}) {
+  const { dash = 9, gap = 9, speed = 34, dy = 0, opacity = 1 } = opts;
+  const d = pts.map((q, k) => `${k ? "L" : "M"} ${g.cx(q[0])} ${r2(g.cy(q[1]) + dy)}`).join(" ");
+  const period = dash + gap;
+  const off = r2(-((time * speed) % period));
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"
+    stroke-dasharray="${dash} ${gap}" stroke-dashoffset="${off}" opacity="${r2(opacity)}"/>`;
+}
+
+/** Slow breathing ring: marks the thing under discussion without a jump cut. */
+function pulseRing(x, y, base, amp, time, color, opacity = 1, width = 2) {
+  const r = base + amp * (0.5 + 0.5 * Math.sin(time * 3.1));
+  return `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(r)}" fill="none" stroke="${color}" stroke-width="${width}" opacity="${r2(opacity)}"/>`;
+}
+
 function viewCut(g, time, cues, L, data, scene) {
   const at = (a) => (cues[a] == null ? -100 : cues[a]);
   const p = (a, d = 0.5) => clamp01((time - at(a)) / d);
@@ -327,6 +335,15 @@ function viewCut(g, time, cues, L, data, scene) {
   const splitP = p("split", 0.8);
 
   let out = `<g opacity="${r2(chip)}">${chipBase(g)}`;
+  // Before any cut: a slow scan pass crossing the die, so the opening line about
+  // "millions of shapes" has something moving on screen.
+  const sweepOn = clamp01((time - 0.5) / 0.6) * (1 - clamp01((colsP - 0.02) / 0.25));
+  if (sweepOn > 0.01) {
+    const bx = g.sx(0) + ((time * 0.3) % 1) * (g.sx(g.w) - g.sx(0));
+    const bw = 1.2 * g.sc;
+    const x0 = Math.max(g.sx(0), bx - bw / 2), x1 = Math.min(g.sx(g.w), bx + bw / 2);
+    if (x1 > x0) out += `<rect x="${r2(x0)}" y="${g.sy(g.h)}" width="${r2(x1 - x0)}" height="${g.h * g.sc}" fill="#2d685f" opacity="${r2(0.1 * sweepOn)}"/>`;
+  }
   // The floorplan before routing: standard cells sit in rows, with a few macro
   // blocks dropped on top. Reads as a chip, not as uniform noise, and stays
   // under ~300 nodes so the frame can be rebuilt every tick.
@@ -359,31 +376,42 @@ function viewCut(g, time, cues, L, data, scene) {
   out += `</g>`;
   out += `<g opacity="${r2(clamp01(chip * 1.2))}">${axis(g, L)}</g>`;
 
-  // tiles
-  out += `<g>${tileRects(g, tilesP * 0.6)}</g>`;
+  // tiles fill in a diagonal wave rather than all at once, so the cut reads as
+  // producing tiles one after another
+  for (let i = 0; i < g.nx; i++) {
+    for (let j = 0; j < g.ny; j++) {
+      const tp = clamp01((tilesP - (i + j) * 0.1) / 0.5);
+      if (tp <= 0) continue;
+      const fill = (i + j) % 2 === 0 ? "#f6f8fb" : "#edf1f4";
+      out += `<rect x="${g.sx(i * g.cw)}" y="${g.sy((j + 1) * g.ch)}" width="${g.cw * g.sc}" height="${g.ch * g.sc}" fill="${fill}" opacity="${r2(tp * 0.78)}"/>`;
+    }
+  }
 
   // vertical cuts, staggered
   for (let k = 0; k < g.nx - 1; k++) {
     const local = clamp01((colsP - k * 0.22) / 0.5);
     if (local <= 0) continue;
     const x = (k + 1) * g.cw;
-    out += `<line x1="${g.sx(x)}" y1="${g.sy(g.h)}" x2="${g.sx(x)}" y2="${r2(g.sy(g.h) + (g.bottom - g.sy(g.h)) * local)}" stroke="${INK}" stroke-width="2.4"/>`;
+    const yh = r2(g.sy(g.h) + (g.bottom - g.sy(g.h)) * local);
+    out += `<line x1="${g.sx(x)}" y1="${g.sy(g.h)}" x2="${g.sx(x)}" y2="${yh}" stroke="${INK}" stroke-width="2.4"/>`;
+    if (local < 0.995) out += `<circle cx="${g.sx(x)}" cy="${yh}" r="3.6" fill="${INK}"/>`;
   }
   // horizontal cuts
   for (let k = 0; k < g.ny - 1; k++) {
     const local = clamp01((rowsP - k * 0.22) / 0.5);
     if (local <= 0) continue;
     const y = (k + 1) * g.ch;
-    out += `<line x1="${g.sx(0)}" y1="${g.sy(y)}" x2="${r2(g.sx(0) + (g.sx(g.w) - g.sx(0)) * local)}" y2="${g.sy(y)}" stroke="${INK}" stroke-width="2.4"/>`;
+    const xh = r2(g.sx(0) + (g.sx(g.w) - g.sx(0)) * local);
+    out += `<line x1="${g.sx(0)}" y1="${g.sy(y)}" x2="${xh}" y2="${g.sy(y)}" stroke="${INK}" stroke-width="2.4"/>`;
+    if (local < 0.995) out += `<circle cx="${xh}" cy="${g.sy(y)}" r="3.6" fill="${INK}"/>`;
   }
   // chip outline redrawn above cuts
   out += `<rect x="${g.sx(0)}" y="${g.sy(g.h)}" width="${g.w * g.sc}" height="${g.h * g.sc}" fill="none" stroke="${INK}" stroke-width="2.6"/>`;
 
-  if (tilesP > 0.05) {
-    for (let i = 0; i < g.nx; i++) {
-      for (let j = 0; j < g.ny; j++) {
-        out += `<g opacity="${r2(tilesP)}">${tileCorner(g, i, j)}</g>`;
-      }
+  for (let i = 0; i < g.nx; i++) {
+    for (let j = 0; j < g.ny; j++) {
+      const lp = clamp01((tilesP - (i + j) * 0.1) / 0.4);
+      if (lp > 0) out += `<g opacity="${r2(lp)}">${tileCorner(g, i, j)}</g>`;
     }
   }
   const labP = p("labels", 0.6);
@@ -391,7 +419,8 @@ function viewCut(g, time, cues, L, data, scene) {
     out += `<g opacity="${r2(labP)}">
       ${tileOutline(g, 1, 1, TEAL, "6 4", 2.6)}
       <line x1="${g.cx(1)}" y1="${g.sy(g.h) - 4}" x2="${g.cx(1)}" y2="${g.sy(g.h) - 26}" stroke="${TEAL}" stroke-width="1.6"/>
-      <text x="${g.cx(1)}" y="${g.sy(g.h) - 32}" font-size="14" font-weight="700" fill="${TEAL}" text-anchor="middle">GCell (1, 1)</text></g>`;
+      <text x="${g.cx(1)}" y="${g.sy(g.h) - 32}" font-size="14" font-weight="700" fill="${TEAL}" text-anchor="middle">GCell (1, 1)</text>
+      ${pulseRing(g.cx(1), g.cy(1), 24, 4, time, TEAL, 0.5, 1.6)}</g>`;
   }
 
   const lines = [];
@@ -431,6 +460,25 @@ function viewMap(g, time, cues, L, data, scene) {
     if (pv > 0) out += dot(g, id, pv);
   });
 
+  // The floor rule acted out while it is spoken: a column band steps along x in
+  // widths of 3, a row band steps up y in heights of 4, each carrying its index.
+  const rulerP = p("units", 0.5) * (1 - p("a", 0.4));
+  if (rulerP > 0.02) {
+    const since = time - at("units");
+    const ci = Math.floor(since * 0.52) % g.nx;
+    const cx0 = g.sx(ci * g.cw), cx1 = g.sx((ci + 1) * g.cw);
+    out += `<g opacity="${r2(rulerP * 0.95)}">
+      <rect x="${cx0}" y="${g.sy(g.h)}" width="${cx1 - cx0}" height="${g.h * g.sc}" fill="${TEAL}" opacity="0.07"/>
+      <line x1="${cx0}" y1="${r2(g.sy(g.h) - 8)}" x2="${cx1}" y2="${r2(g.sy(g.h) - 8)}" stroke="${TEAL}" stroke-width="2.6"/>
+      <text x="${(cx0 + cx1) / 2}" y="${r2(g.sy(g.h) - 15)}" font-size="12.5" font-weight="700" fill="${TEAL}" text-anchor="middle">i = ⌊x / 3⌋ = ${ci}</text></g>`;
+    const rj = Math.floor(since * 0.4) % g.ny;
+    const ry0 = g.sy((rj + 1) * g.ch), ry1 = g.sy(rj * g.ch);
+    out += `<g opacity="${r2(rulerP * 0.95)}">
+      <rect x="${g.sx(0)}" y="${ry0}" width="${g.w * g.sc}" height="${ry1 - ry0}" fill="${AMBER}" opacity="0.05"/>
+      <line x1="${r2(g.sx(0) - 8)}" y1="${ry0}" x2="${r2(g.sx(0) - 8)}" y2="${ry1}" stroke="${AMBER}" stroke-width="2.6"/>
+      <text x="${r2(g.sx(0) - 13)}" y="${(ry0 + ry1) / 2 + 4}" font-size="12.5" font-weight="700" fill="${AMBER}" text-anchor="end">j = ⌊y / 4⌋ = ${rj}</text></g>`;
+  }
+
   const marks = [];
   // Two stages per cell: the pointer lands on the cell while it is being named,
   // the arithmetic is written into the panel only when the voice reaches it.
@@ -442,11 +490,17 @@ function viewMap(g, time, cues, L, data, scene) {
     if (pv <= 0) return;
     const dv = decay(act);
     const u = UNITS[id];
+    const ax = g.sx(u.x), ay = g.sy(u.y);
+    // Decompose the point on the two axes: the drop to x and the run to y are
+    // the two floors the rule performs, drawn instead of recited.
+    const pp = clamp01((time - at(act)) / 1.2);
     out += `<g opacity="${r2(pv * dv)}">
-      <line x1="${g.sx(u.x)}" y1="${g.sy(u.y)}" x2="${g.cx(tile[0])}" y2="${g.cy(tile[1])}" stroke="${AMBER}" stroke-width="1.6" stroke-dasharray="4 4"/>
+      <line x1="${ax}" y1="${ay}" x2="${ax}" y2="${r2(ay + (g.sy(0) - ay) * pp)}" stroke="${AMBER}" stroke-width="1.3" stroke-dasharray="3 4" opacity="0.85"/>
+      <line x1="${ax}" y1="${ay}" x2="${r2(ax + (g.sx(0) - ax) * pp)}" y2="${ay}" stroke="${AMBER}" stroke-width="1.3" stroke-dasharray="3 4" opacity="0.85"/>
+      <line x1="${ax}" y1="${ay}" x2="${g.cx(tile[0])}" y2="${g.cy(tile[1])}" stroke="${AMBER}" stroke-width="1.6" stroke-dasharray="4 4"/>
       ${tileOutline(g, tile[0], tile[1], AMBER, "6 4", 2.4)}
-      <circle cx="${g.cx(tile[0])}" cy="${g.cy(tile[1])}" r="4.5" fill="${AMBER}"/>
-      <circle cx="${g.cx(tile[0])}" cy="${g.cy(tile[1])}" r="13" fill="none" stroke="${AMBER}" stroke-width="1.4" opacity="0.45"/></g>`;
+      ${pulseRing(g.cx(tile[0]), g.cy(tile[1]), 17, 4, time, AMBER, 0.5, 1.4)}
+      <circle cx="${g.cx(tile[0])}" cy="${g.cy(tile[1])}" r="4.5" fill="${AMBER}"/></g>`;
     const pr = resAct ? p(resAct, 0.5) : pv;
     if (pr <= 0) return;
     const dr = decay(resAct || act);
@@ -514,38 +568,53 @@ function viewEdges(g, time, cues, L, data, scene) {
 
   // adjacency rule: one solid example + one rejected diagonal
   if (p("rule") > 0) {
+    const br = 0.5 + 0.5 * Math.sin(time * 3.0);
     out += `<g opacity="${r2(p("rule"))}">
+      <line x1="${g.sx(g.cw)}" y1="${g.sy(0)}" x2="${g.sx(g.cw)}" y2="${g.sy(g.ch)}" stroke="${TEAL}" stroke-width="5" opacity="${r2(0.14 + 0.24 * br)}"/>
       ${edgeLine(g, [0, 0], [1, 0], TEAL, 5)}
       <text x="${r2((g.cx(0) + g.cx(1)) / 2)}" y="${g.cy(0) + 26}" font-size="13" fill="${TEAL}" text-anchor="middle">${esc(L.rule)}</text></g>`;
   }
   if (p("noDiag") > 0) {
     out += `<g opacity="${r2(p("noDiag"))}">
+      ${pulseRing((g.cx(0) + g.cx(1)) / 2, (g.cy(0) + g.cy(1)) / 2, 16, 5, time, RED, 0.45, 1.6)}
       <line x1="${g.cx(0)}" y1="${g.cy(0)}" x2="${g.cx(1)}" y2="${g.cy(1)}" stroke="${RED}" stroke-width="2" stroke-dasharray="6 5"/>
       <text x="${r2((g.cx(0) + g.cx(1)) / 2)}" y="${r2((g.cy(0) + g.cy(1)) / 2) + 6}" font-size="20" fill="${RED}" text-anchor="middle">✕</text>
       </g>`;
     marks.push({ text: L.noDiag, size: 14, fill: RED });
   }
 
-  // horizontal edges, staggered
-  let hShown = 0;
+  // An edge is drawn from one node to the next, with a nib at the head. Appearing
+  // as a whole line reads as a still diagram; being drawn reads as a rule applied
+  // to one neighbour at a time, which is what the voice is counting.
+  const growEdge = (a, b, pv, color, w = 4) => {
+    const ax = g.cx(a[0]), ay = g.cy(a[1]), bx = g.cx(b[0]), by = g.cy(b[1]);
+    const x2 = r2(ax + (bx - ax) * pv), y2 = r2(ay + (by - ay) * pv);
+    return `<line x1="${r2(ax)}" y1="${r2(ay)}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`
+      + (pv < 0.995 ? `<circle cx="${x2}" cy="${y2}" r="${r2(w * 0.62)}" fill="${color}"/>` : "");
+  };
+  const spanOf = (a, fallback = 0.5) => {
+    const e = cueEnd(scene, a);
+    return e ? Math.max(fallback, Math.min(8, (e - at(a)) * 0.85)) : fallback;
+  };
+
+  // horizontal edges, staggered across the sentence
   const hList = [];
   for (let j = 0; j < g.ny; j++) for (let i = 0; i < g.nx - 1; i++) hList.push([[i, j], [i + 1, j]]);
+  const hDur = spanOf("h", 1.1);
   hList.forEach((e, k) => {
-    const pv = clamp01((p("h", 1.1) - k * 0.1) / 0.35);
+    const pv = clamp01((time - at("h") - k * (hDur * 0.06)) / 0.5);
     if (pv <= 0) return;
-    hShown++;
-    out += `<g opacity="${r2(pv)}">${edgeLine(g, e[0], e[1], EDGE, 4)}</g>`;
+    out += growEdge(e[0], e[1], pv, EDGE, 4);
   });
 
   // vertical edges, staggered
-  let vShown = 0;
   const vList = [];
   for (let i = 0; i < g.nx; i++) for (let j = 0; j < g.ny - 1; j++) vList.push([[i, j], [i, j + 1]]);
+  const vDur = spanOf("v", 1.1);
   vList.forEach((e, k) => {
-    const pv = clamp01((p("v", 1.1) - k * 0.12) / 0.35);
+    const pv = clamp01((time - at("v") - k * (vDur * 0.09)) / 0.5);
     if (pv <= 0) return;
-    vShown++;
-    out += `<g opacity="${r2(pv)}">${edgeLine(g, e[0], e[1], EDGE, 4)}</g>`;
+    out += growEdge(e[0], e[1], pv, EDGE, 4);
   });
 
   if (p("h") > 0.1) marks.push({ text: L.hCount, size: 15, fill: INK });
@@ -559,12 +628,15 @@ function viewEdges(g, time, cues, L, data, scene) {
     const degs = { "0,0": 2, "1,0": 3, "2,0": 3, "3,0": 2, "0,1": 2, "1,1": 3, "2,1": 3, "3,1": 2 };
     const pv = p("deg", 0.7);
     let nodes = "";
-    for (const [k, d] of Object.entries(degs)) {
+    Object.entries(degs).forEach(([k, d], k2) => {
       const [i, j] = k.split(",").map(Number);
-      nodes += `<circle cx="${g.cx(i)}" cy="${g.cy(j)}" r="15" fill="#ffffff" stroke="${d === 3 ? AMBER : TEAL}" stroke-width="${d === 3 ? 2.6 : 2}"/>
-        <text x="${g.cx(i)}" y="${g.cy(j) + 5}" font-size="14" font-weight="700" fill="${d === 3 ? AMBER : TEAL}" text-anchor="middle">${d}</text>`;
-    }
-    out += `<g opacity="${r2(pv)}">${nodes}</g>`;
+      const dv = clamp01((pv * 1.9) - k2 * 0.09);
+      if (dv <= 0) return;
+      const rr = r2(15 * ease(dv));
+      nodes += `<g opacity="${r2(dv)}"><circle cx="${g.cx(i)}" cy="${g.cy(j)}" r="${rr}" fill="#ffffff" stroke="${d === 3 ? AMBER : TEAL}" stroke-width="${d === 3 ? 2.6 : 2}"/>
+        <text x="${g.cx(i)}" y="${g.cy(j) + 5}" font-size="14" font-weight="700" fill="${d === 3 ? AMBER : TEAL}" text-anchor="middle">${d}</text></g>`;
+    });
+    out += nodes;
     marks.push({ text: L.deg[0], size: 15, fill: TEAL });
     marks.push({ text: L.deg[1], size: 15, fill: AMBER, weight: 600 });
     marks.push({ text: L.deg[2], size: 13, fill: MUTED });
@@ -582,6 +654,7 @@ function viewEdges(g, time, cues, L, data, scene) {
       out += `<g opacity="${r2(pf)}">
         ${edgeLine(g, [0, 0], [1, 0], AMBER, 5)}
         ${edgeLine(g, [1, 0], [2, 0], AMBER, 5)}
+        ${flowLine(g, [[0, 0], [1, 0], [2, 0]], "#ffffff", 1.8, time, { dash: 4, gap: 22, speed: 40, opacity: 0.9 })}
         <text x="${r2((g.cx(0) + g.cx(2)) / 2)}" y="${g.cy(0) - 20}" font-size="14" font-weight="600" fill="${AMBER}" text-anchor="middle">A → B</text></g>`;
     }
     marks.push({ text: L.graphReady[0], size: 15, fill: INK, weight: 600 });
@@ -620,6 +693,18 @@ function viewTree(g, time, cues, L, data, scene) {
   // something to be saved from.
   const oldFade = 1 - 0.86 * clamp01(growP * 1.6);
 
+  // Chapter opens on the two-terminal case: one terminal pair, one path. The
+  // third terminal arrives with its own cue, so the opening line is not an
+  // empty grid.
+  const earlyP = clamp01((time - (scene.start + 0.5)) / 1.4) * (1 - clamp01(threeP / 0.35));
+  if (earlyP > 0.01) {
+    const eGrow = ease(clamp01((time - (scene.start + 0.5)) / 1.1));
+    out += `<g opacity="${r2(earlyP)}">${growPath(g, AC, eGrow, TEAL, 5)}
+      ${term(g, 0, 0, "A", INK)}${term(g, 0, 1, "C", INK)}
+      <text x="${g.cx(0) + 26}" y="${r2((g.cy(0) + g.cy(1)) / 2) + 4}" font-size="13" fill="${TEAL}">${esc(L.treePath)}</text>
+      ${flowLine(g, AC, "#ffffff", 1.6, time, { dash: 4, gap: 16, speed: 30, opacity: 0.85 })}</g>`;
+  }
+
   if (pairP > 0) {
     out += `<g opacity="${r2(oldFade)}">`;
     // A–C keeps the tree's colour: it is the one edge both plans share.
@@ -633,6 +718,10 @@ function viewTree(g, time, cues, L, data, scene) {
     const branch = clamp01((growP - 0.26) / 0.7);
     out += growPath(g, AC, trunk, TEAL, 6.5);
     out += growPath(g, CD, branch, TEAL, 6.5);
+    // once joined, a pulse keeps running through the tree: one connected piece
+    if (branch > 0.98) {
+      out += flowLine(g, [[0, 0], [0, 1], [1, 1], [2, 1]], "#ffffff", 1.8, time, { dash: 4, gap: 20, speed: 34, opacity: 0.85 });
+    }
   }
 
   if (threeP > 0) {
@@ -741,7 +830,9 @@ function viewCapacity(g, time, cues, L, data, scene, state) {
   if (capP > 0) {
     for (let ei = 0; ei < 3; ei++) {
       const x1 = g.cx(ei) + 6, x2 = g.cx(ei + 1) - 6, y = g.cy(0);
-      out += `<g opacity="${r2(capP)}">
+      const cp = clamp01((capP - ei * 0.22) / 0.5);
+      if (cp <= 0) continue;
+      out += `<g opacity="${r2(cp)}">
         <rect x="${x1}" y="${y - 16}" width="${x2 - x1}" height="32" rx="3" fill="#e7edf3" stroke="#b9c4cf"/></g>`;
     }
     marks.push({ text: L.capTitle, size: 19, weight: 700, fill: TEAL });
@@ -755,7 +846,9 @@ function viewCapacity(g, time, cues, L, data, scene, state) {
       const w = (x2 - x1) * whyP;
       out += `<g opacity="${r2(whyP * 0.9)}">
         <line x1="${x1}" y1="${y - 8}" x2="${r2(x1 + w)}" y2="${y - 8}" stroke="#9aaab4" stroke-width="4" stroke-linecap="round" opacity="0.42"/>
-        <line x1="${x1}" y1="${y + 8}" x2="${r2(x1 + w)}" y2="${y + 8}" stroke="#9aaab4" stroke-width="4" stroke-linecap="round" opacity="0.42"/></g>`;
+        <line x1="${x1}" y1="${y + 8}" x2="${r2(x1 + w)}" y2="${y + 8}" stroke="#9aaab4" stroke-width="4" stroke-linecap="round" opacity="0.42"/>
+        <line x1="${x1}" y1="${y - 8}" x2="${r2(x1 + w)}" y2="${y - 8}" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="3 13" stroke-dashoffset="${r2(-((time * 22) % 16))}" opacity="0.9"/>
+        <line x1="${x1}" y1="${y + 8}" x2="${r2(x1 + w)}" y2="${y + 8}" stroke="#ffffff" stroke-width="2.2" stroke-dasharray="3 13" stroke-dashoffset="${r2(-((time * 22) % 16))}" opacity="0.9"/></g>`;
     }
     marks.push({ text: L.capWhy[0], size: 14, fill: MUTED, gap: 24 });
     marks.push({ text: L.capWhy[1], size: 14, fill: MUTED, gap: 26 });
@@ -766,6 +859,18 @@ function viewCapacity(g, time, cues, L, data, scene, state) {
   // net on the same edge has no slot left, so its strand is pushed outside and
   // drawn in red. The picture shows the overflow before the number does.
   const netP = p("nets", 1.4);
+  // Usage is not printed as a finished number: it counts up as each strand lands
+  // on an edge, so the third strand is seen turning the badge red.
+  const liveUsage = (ei) => {
+    let u = 0;
+    ROW_NETS.forEach((n, k) => {
+      if (!(n.from <= ei && n.to > ei)) return;
+      const pv = clamp01((netP - k * 0.22) / 0.4);
+      const lp = clamp01((pv - (ei - n.from) * 0.2) / 0.45);
+      if (lp > 0.55) u++;
+    });
+    return u;
+  };
   const slotY = (y, slot) => (slot === 0 ? y - 8 : slot === 1 ? y + 8 : y + 25);
   // One lane per net for its whole run. Giving every edge its own slot made a
   // single net hop between lanes mid-route, which reads as three broken lines
@@ -815,20 +920,22 @@ function viewCapacity(g, time, cues, L, data, scene, state) {
   const useP = p("nums", 0.6);
   const ovP = p("ov", 0.6);
   const eqP = p("eq", 0.6);
-  if (useP > 0) {
+  if (netP > 0.02) {
     for (let ei = 0; ei < 3; ei++) {
-      const u = usageOnRow(ei);
+      const u = liveUsage(ei);
+      if (u === 0) continue;
       const mx = (g.cx(ei) + g.cx(ei + 1)) / 2;
       const y = g.cy(0);
       const over = u > CAP;
       const showOv = hideOv ? 0 : over ? ovP : eqP;
       const color = over ? RED : TEAL;
-      out += `<g opacity="${r2(useP)}">
+      out += `<g opacity="${r2(clamp01(netP * 5))}">
         <circle cx="${mx}" cy="${y - 34}" r="13" fill="#ffffff" stroke="${color}" stroke-width="2"/>
         <text x="${mx}" y="${y - 29}" font-size="14" font-weight="700" fill="${color}" text-anchor="middle">${u}</text></g>`;
       if (showOv > 0) {
         out += `<g opacity="${r2(showOv)}">
           ${over ? `<rect x="${g.cx(ei) + 6}" y="${y - 16}" width="${g.cx(ei + 1) - g.cx(ei) - 12}" height="32" rx="3" fill="${RED}" fill-opacity="0.16" stroke="${RED}" stroke-width="1.6" stroke-dasharray="5 4"/>` : ""}
+          ${over ? pulseRing(mx, y - 34, 17, 4, time, RED, 0.5, 1.6) : ""}
           <text x="${mx}" y="${y + 44}" font-size="13" font-weight="600" fill="${color}" text-anchor="middle">${over ? "ov 1" : "ov 0"}</text></g>`;
       }
     }
@@ -898,7 +1005,8 @@ function viewDetour(g, time, cues, L, data, scene, state) {
   if (showRow1) {
     const prog = trial ? 1 : mv;
     out += `<g opacity="${r2(trial ? 1 : clamp01(mv * 1.4))}">
-      ${growPath(g, DET_ROW1, prog, "#6d28d9", 5)}</g>`;
+      ${growPath(g, DET_ROW1, prog, "#6d28d9", 5)}
+      ${mv > 0.92 || trial ? flowLine(g, DET_ROW1, "#ffffff", 1.8, time, { dash: 4, gap: 20, speed: 36, opacity: 0.8 }) : ""}</g>`;
   }
 
   // n1 and n2 never move
@@ -915,18 +1023,22 @@ function viewDetour(g, time, cues, L, data, scene, state) {
     if (fade > 0.02) {
       const dy = DET_DY.n3 + (trial ? 0 : 10 * mv);
       out += `<g opacity="${r2(fade)}">${growPath(g, [[0, 0], [1, 0], [2, 0], [3, 0]], 1, "#6d28d9", 5, "", dy)}</g>`;
-      if (!trial) out += `<g opacity="${r2(fade * 0.4)}">${growPath(g, [[0, 0], [1, 0], [2, 0], [3, 0]], 1, RED, 13, "", dy)}</g>`;
+      if (!trial) out += `<g opacity="${r2(fade * (0.34 + 0.16 * Math.sin(time * 2.7)))}">${growPath(g, [[0, 0], [1, 0], [2, 0], [3, 0]], 1, RED, 13, "", dy)}</g>`;
     }
   }
 
   // usage badges above row 0
   const clearP = trial ? 1 : clamp01((time - at("clear")) / 0.8);
-  const shownUsage = trial ? route : mv > 0.7 ? "row1" : "row0";
+  const mxT = clamp01((mv - 0.3) / 0.45);
+  // The badge counts down with the strand rather than snapping at a threshold:
+  // 3 becomes 2 exactly while net3 is leaving the row.
+  const shownU = (ei) => trial ? detUsage(route, ei)
+    : Math.round(detUsage("row0", ei) + (detUsage("row1", ei) - detUsage("row0", ei)) * mxT);
   const useP = trial ? 1 : clamp01(p("state", 0.7));
   if (useP > 0) {
     out += `<g opacity="${r2(useP)}">`;
     for (let ei = 0; ei < 3; ei++) {
-      const u = detUsage(shownUsage, ei);
+      const u = shownU(ei);
       const over = u > CAP;
       const mx = (g.cx(ei) + g.cx(ei + 1)) / 2;
       const col = over ? RED : TEAL;
@@ -935,6 +1047,7 @@ function viewDetour(g, time, cues, L, data, scene, state) {
       if (!trial && clearP > 0.05) {
         out += `<text x="${mx}" y="${g.cy(0) + 46}" font-size="12.5" font-weight="600" fill="${col}" text-anchor="middle">ov ${Math.max(0, u - CAP)}</text>`;
       }
+      if (!trial && over) out += pulseRing(mx, g.cy(0) - 40, 17, 4, time, RED, 0.45, 1.6);
     }
     out += `</g>`;
   }
@@ -954,7 +1067,7 @@ function viewDetour(g, time, cues, L, data, scene, state) {
   // length readout for net3, sitting clear of the route it describes
   const costP = trial ? 1 : clamp01((time - at("cost")) / 0.7);
   if (costP > 0) {
-    const onRow1 = shownUsage === "row1";
+    const onRow1 = trial ? route === "row1" : mv > 0.5;
     const label = onRow1 ? "5" : "3";
     const bx = g.cx(2) + 34;
     const by = onRow1 ? g.cy(1) - 26 : g.cy(0) + 64;
@@ -1034,12 +1147,22 @@ function viewHandoff(g, time, cues, L, data, scene) {
   let out = `<g opacity="${r2(Math.max(entry(scene, time, 0.6), p("newChip", 0.6)))}">${chipBase(g)}${axis(g, L)}</g>`;
   const gp = p("newGrid", 1.0);
   if (gp > 0) {
-    out += `<g opacity="${r2(gp)}">${tileRects(g, gp)}`;
-    for (let k = 1; k < g.nx; k++)
-      out += `<line x1="${g.sx(k * g.cw)}" y1="${g.sy(g.h)}" x2="${g.sx(k * g.cw)}" y2="${g.sy(0)}" stroke="${INK}" stroke-width="2"/>`;
-    out += `<line x1="${g.sx(0)}" y1="${g.sy(g.ch)}" x2="${g.sx(g.w)}" y2="${g.sy(g.ch)}" stroke="${INK}" stroke-width="2"/>`;
+    // the new tiling is cut, not pasted: columns drop, the row line sweeps across
+    out += `<g opacity="${r2(gp)}">${tileRects(g, gp * 0.9)}`;
+    for (let k = 1; k < g.nx; k++) {
+      const lv = clamp01((gp - (k - 1) * 0.2) / 0.45);
+      if (lv <= 0) continue;
+      const yh = r2(g.sy(g.h) + (g.sy(0) - g.sy(g.h)) * lv);
+      out += `<line x1="${g.sx(k * g.cw)}" y1="${g.sy(g.h)}" x2="${g.sx(k * g.cw)}" y2="${yh}" stroke="${INK}" stroke-width="2"/>`;
+      if (lv < 0.995) out += `<circle cx="${g.sx(k * g.cw)}" cy="${yh}" r="3.2" fill="${INK}"/>`;
+    }
+    const hl = clamp01((gp - 0.15) / 0.5);
+    out += `<line x1="${g.sx(0)}" y1="${g.sy(g.ch)}" x2="${r2(g.sx(0) + (g.sx(g.w) - g.sx(0)) * hl)}" y2="${g.sy(g.ch)}" stroke="${INK}" stroke-width="2"/>`;
     for (let i = 0; i < g.nx; i++) {
-      for (let j = 0; j < g.ny; j++) out += tileCorner(g, i, j);
+      for (let j = 0; j < g.ny; j++) {
+        const lp = clamp01((gp - (i + j) * 0.12) / 0.4);
+        if (lp > 0) out += `<g opacity="${r2(lp)}">${tileCorner(g, i, j)}</g>`;
+      }
     }
     out += `</g>`;
   }
@@ -1054,6 +1177,7 @@ function viewHandoff(g, time, cues, L, data, scene) {
       <text x="${g.sx(5)}" y="${g.sy(0) + 31}" font-size="13" font-weight="700" fill="${AMBER}" text-anchor="middle">x = 5</text>
       <line x1="${g.sx(0) - 15}" y1="${g.sy(4)}" x2="${g.sx(0) - 3}" y2="${g.sy(4)}" stroke="${AMBER}" stroke-width="3"/>
       <text x="${g.sx(0) - 19}" y="${g.sy(4) + 4}" font-size="13" font-weight="700" fill="${AMBER}" text-anchor="end">y = 4</text>
+      ${pulseRing(g.sx(5), g.sy(4), 13, 5, time, AMBER, 0.55, 1.6)}
       <circle cx="${g.sx(5)}" cy="${g.sy(4)}" r="6.5" fill="${INK}"/>
       <text x="${g.sx(5) + 10}" y="${g.sy(4) - 9}" font-size="14" font-weight="700" fill="${INK}">S</text></g>`;
   }
@@ -1088,10 +1212,6 @@ export const adapter = {
     const fn = VIEWS[scene.view] || viewCut;
     const body = fn(g, time, cues, L, data, scene, state);
     return `<style>#stage text{paint-order:stroke;stroke:#fcfcf8;stroke-width:3.4;stroke-linejoin:round}</style>` + body;
-  },
-  stageNote(scene, state, data) {
-    const lang = data.lang === "en" ? "en" : "zh";
-    return NOTE[lang][scene.view] || "";
   },
   trialBaseline(scene) {
     return scene.view === "detour" ? { route: "row0" } : null;

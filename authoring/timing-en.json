@@ -1,55 +1,55 @@
 {
   "lang": "en",
-  "duration": 367.306,
+  "duration": 390.994,
   "scenes": [
     {
       "key": "cut",
       "start": 0.0,
-      "end": 47.59,
+      "end": 55.726,
       "speechStart": 0.32,
-      "speechEnd": 46.7575
+      "speechEnd": 54.4075
     },
     {
       "key": "map",
-      "start": 47.59,
-      "end": 101.3,
-      "speechStart": 47.9225,
-      "speechEnd": 100.4725
+      "start": 55.726,
+      "end": 120.836,
+      "speechStart": 56.046,
+      "speechEnd": 119.521
     },
     {
       "key": "edges",
-      "start": 101.3,
-      "end": 145.05,
-      "speechStart": 101.6575,
-      "speechEnd": 144.22
+      "start": 120.836,
+      "end": 165.306,
+      "speechStart": 121.156,
+      "speechEnd": 163.9935
     },
     {
       "key": "tree",
-      "start": 145.05,
-      "end": 220.984,
-      "speechStart": 145.3825,
-      "speechEnd": 220.17
+      "start": 165.306,
+      "end": 235.192,
+      "speechStart": 165.626,
+      "speechEnd": 233.876
     },
     {
       "key": "capacity",
-      "start": 220.984,
-      "end": 280.91,
-      "speechStart": 221.3165,
-      "speechEnd": 280.079
+      "start": 235.192,
+      "end": 303.23,
+      "speechStart": 235.512,
+      "speechEnd": 301.8995
     },
     {
       "key": "detour",
-      "start": 280.91,
-      "end": 346.86,
-      "speechStart": 281.2675,
-      "speechEnd": 346.0425
+      "start": 303.23,
+      "end": 369.684,
+      "speechStart": 303.55,
+      "speechEnd": 368.3375
     },
     {
       "key": "handoff",
-      "start": 346.86,
-      "end": 367.306,
-      "speechStart": 347.205,
-      "speechEnd": 366.4925
+      "start": 369.684,
+      "end": 390.994,
+      "speechStart": 370.004,
+      "speechEnd": 389.6665
     }
   ],
   "utterances": 37,

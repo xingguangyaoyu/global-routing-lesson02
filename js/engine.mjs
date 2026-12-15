@@ -123,9 +123,9 @@ export function mountInteractive({ data, audioUrl, adapter, lang }) {
     const prev = cue ? null : data.captions.filter((c) => c.end <= state.time).slice(-1)[0];
     const bridge = prev && state.time - prev.end < 0.8 ? prev.text : "";
     $("#caption").textContent = state.trial ? ui().trialIdle : cue ? cue.text : bridge || heldCaption();
-    $("#caption").hidden = !captionOn;
-    const noteEl = $("#stage-note");
-    if (noteEl) noteEl.textContent = adapter.stageNote?.(scene, state, data) || "";
+    // In a trial the caption would be an empty band: the banner and the metric
+    // row already say what is going on.
+    $("#caption").hidden = !captionOn || !!state.trial;
 
     $("#trial-banner").hidden = !state.trial;
     if (state.trial) {

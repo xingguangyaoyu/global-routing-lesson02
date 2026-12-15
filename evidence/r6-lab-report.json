@@ -1,0 +1,336 @@
+{
+ "report": {
+  "s0": {
+   "now": "现在做：在图上点格子，把 S (5, 4) 放进去。",
+   "msg": "",
+   "steps": [
+    "lab-step is-current | 正在做",
+    "lab-step is-locked | 未解锁",
+    "lab-step is-locked | 未解锁"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  },
+  "emptyClickAtStart": {
+   "now": "现在做：在图上点格子，把 S (5, 4) 放进去。",
+   "msg": "点图上的格子，把当前单元放进去。",
+   "steps": [
+    "lab-step is-current | 正在做",
+    "lab-step is-locked | 未解锁",
+    "lab-step is-locked | 未解锁"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  },
+  "s1done": {
+   "now": "现在做：在图上点 N3 经过的横边（已选 0 / 3 条）。",
+   "msg": "五个单元都放好了。接着做第 2 步：在图上点 N3 经过的 3 条横边。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做",
+    "lab-step is-locked | 未解锁"
+   ],
+   "edges": 10,
+   "selected": null,
+   "badges": [
+    "1",
+    "1"
+   ],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  },
+  "wrongVertical": {
+   "now": "现在做：在图上点 N3 经过的横边（已选 0 / 3 条）。",
+   "msg": "这是竖边。N3 从 P 到 T 都在第 0 行，只跨横边，不跨竖边。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做",
+    "lab-step is-locked | 未解锁"
+   ],
+   "edges": 10,
+   "selected": null,
+   "badges": [
+    "1",
+    "1"
+   ],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  },
+  "wrongRow1": {
+   "now": "现在做：在图上点 N3 经过的横边（已选 0 / 3 条）。",
+   "msg": "这条横边在第 1 行；N3 在第 0 行，不经过这里。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做",
+    "lab-step is-locked | 未解锁"
+   ],
+   "edges": 10,
+   "selected": null,
+   "badges": [
+    "1",
+    "1"
+   ],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  },
+  "blankInTile": {
+   "now": "现在做：在图上点 N3 经过的横边（已选 0 / 3 条）。",
+   "msg": "要点的是图上的连线，不是格子内部：点 N3 沿第 0 行经过的 3 条横边。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做",
+    "lab-step is-locked | 未解锁"
+   ],
+   "edges": 10,
+   "selected": null,
+   "badges": [
+    "1",
+    "1"
+   ],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  },
+  "afterTwoEdges": {
+   "now": "现在做：在图上点 N3 经过的横边（已选 2 / 3 条）。",
+   "msg": "已选 2 / 3 条边。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做",
+    "lab-step is-locked | 未解锁"
+   ],
+   "edges": 10,
+   "selected": null,
+   "badges": [
+    "2",
+    "1",
+    "1"
+   ],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  },
+  "s2done": {
+   "now": "现在做：点图上的 A 或 B，或者点右边的卡片，选 N4 的路线。",
+   "msg": "3 条边选好了，第 3 步解锁：给 N4 选路线。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [
+    "2",
+    "1",
+    "2"
+   ],
+   "routes": [
+    "polyline:direct",
+    "g:direct",
+    "polyline:detour",
+    "g:detour"
+   ],
+   "routeCards": [
+    "direct:false",
+    "detour:false"
+   ],
+   "note": "还没选路线。点图上的 A / B，或点上面的卡片。",
+   "result": false
+  },
+  "pickDirectCard": {
+   "now": "三步都做完了，点「提交结论」看结果。",
+   "msg": "路线选好了，点「提交结论」看总溢出。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [
+    "2",
+    "2",
+    "3"
+   ],
+   "routes": [
+    "polyline:direct",
+    "g:direct",
+    "polyline:detour",
+    "g:detour"
+   ],
+   "routeCards": [
+    "direct:true",
+    "detour:false"
+   ],
+   "note": "A 直走：第 0 行的 usage 会变成 2 / 2 / 3。",
+   "result": false
+  },
+  "submitDirect": {
+   "now": "三步都做完了，点「提交结论」看结果。",
+   "msg": "直走不行：第 0 行会变成 2 / 2 / 3，(2,0)–(3,0) 超出容量 2、溢出 1。换 B（绕第 1 行）再提交。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [
+    "2",
+    "2",
+    "3"
+   ],
+   "routes": [
+    "polyline:direct",
+    "g:direct",
+    "polyline:detour",
+    "g:detour"
+   ],
+   "routeCards": [
+    "direct:true",
+    "detour:false"
+   ],
+   "note": "A 直走：第 0 行的 usage 会变成 2 / 2 / 3。",
+   "result": false
+  },
+  "pickDetourPill": {
+   "now": "三步都做完了，点「提交结论」看结果。",
+   "msg": "路线选好了，点「提交结论」看总溢出。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [
+    "2",
+    "1",
+    "2"
+   ],
+   "routes": [
+    "polyline:direct",
+    "g:direct",
+    "polyline:detour",
+    "g:detour"
+   ],
+   "routeCards": [
+    "direct:false",
+    "detour:true"
+   ],
+   "note": "B 绕行：第 0 行保持 2 / 1 / 2；N4 从 2 条边变成 4 条。",
+   "result": false
+  },
+  "hitDirect": {
+   "now": "三步都做完了，点「提交结论」看结果。",
+   "msg": "路线选好了，点「提交结论」看总溢出。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [
+    "2",
+    "2",
+    "3"
+   ],
+   "routes": [
+    "polyline:direct",
+    "g:direct",
+    "polyline:detour",
+    "g:detour"
+   ],
+   "routeCards": [
+    "direct:true",
+    "detour:false"
+   ],
+   "note": "A 直走：第 0 行的 usage 会变成 2 / 2 / 3。",
+   "result": false
+  },
+  "hitDetour": {
+   "now": "三步都做完了，点「提交结论」看结果。",
+   "msg": "路线选好了，点「提交结论」看总溢出。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-current | 正在做"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [
+    "2",
+    "1",
+    "2"
+   ],
+   "routes": [
+    "polyline:direct",
+    "g:direct",
+    "polyline:detour",
+    "g:detour"
+   ],
+   "routeCards": [
+    "direct:false",
+    "detour:true"
+   ],
+   "note": "B 绕行：第 0 行保持 2 / 1 / 2；N4 从 2 条边变成 4 条。",
+   "result": false
+  },
+  "solved": {
+   "now": "完成，结果在下面。",
+   "msg": "对：N4 绕第 1 行，总溢出 0。代价是它从 2 条边变成 4 条。",
+   "steps": [
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成",
+    "lab-step is-done | ✓ 已完成"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [],
+   "routes": [],
+   "routeCards": [],
+   "result": true
+  },
+  "table": [
+   "(0,0)–(1,0),1,+1,+0,2,0",
+   "(1,0)–(2,0),0,+1,+0,1,0",
+   "(2,0)–(3,0),1,+1,+0,2,0"
+  ],
+  "resultText": "结论\n\nN3 和 N4 都放上之后（N4 走第 1 行）：\n\n边（第 0 行）\t原来\t+N3\t+N4\tusage\t溢出\n(0,0)–(1,0)\t1\t+1\t+0\t2\t0\n(1,0)–(2,0)\t0\t+1\t+0\t1\t0\n(2,0)–(3,0)\t1\t+1\t+0\t2\t0\n\n总溢出 = 0\n\n第 0 行 2 / 1 / 2，都在容量 2 以内。N4 在第 1 行独占一条走廊，不跟任何人抢。\n\nN4 在第 1 行：2 条竖边 + 2 条横边，各 1 条，溢出 0。\n\n记住这笔交易：溢出归零不是免费的，N4 多走了 2 条边。\n",
+  "en": {
+   "now": "Done. The result is below.",
+   "intro": "A 12 × 6 chip with 3 × 3 tiles. Follow the three steps on the right: place five cells, cli",
+   "rows": "Result\n\nWith N3 and N4 both in (N4 on row 1):\n\nedge (row 0)\tbefore\t+N3\t+N4\tusage\toverflow\n(0,0)–(1,0)\t1\t+1\t+0\t2\t0\n(1,0)–(2,0)\t0\t+1\t+0\t1\t0\n(2"
+  },
+  "restart": {
+   "now": "Now: click a tile on the drawing to place S (5, 4).",
+   "msg": "",
+   "steps": [
+    "lab-step is-current | Now",
+    "lab-step is-locked | Locked",
+    "lab-step is-locked | Locked"
+   ],
+   "edges": 0,
+   "selected": null,
+   "badges": [],
+   "routes": [],
+   "routeCards": [],
+   "result": false
+  }
+ },
+ "errs": [],
+ "bad": []
+}
